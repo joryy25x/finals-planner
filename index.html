@@ -59,6 +59,8 @@ h2{font-size:24px;margin:26px 0 12px}
 .mini div,.pbar div{height:100%;background:linear-gradient(90deg,var(--pink),var(--deep));border-radius:9px;width:0;transition:width 1s cubic-bezier(.2,.8,.2,1)}
 #ccd div{background:#fff}
 .ccd{font-family:Fredoka,sans-serif;font-weight:600;color:var(--deep);font-size:15px;margin-top:6px;font-variant-numeric:tabular-nums}
+.rt{display:flex;flex-direction:column;align-items:center;gap:10px;align-self:start}
+.mr{position:relative;width:58px;height:58px}.mr svg{width:100%;height:100%;transform:rotate(-90deg)}.mr circle{fill:none;stroke-width:5}.mr .b{stroke:var(--soft)}.mr .f{stroke:var(--deep);stroke-linecap:round;stroke-dasharray:100;transition:stroke-dashoffset 1.1s cubic-bezier(.2,.8,.2,1)}.mr b{position:absolute;inset:0;display:grid;place-content:center;font-family:Fredoka,sans-serif;font-size:14px;color:var(--deep)}
 .pill{font-size:13px;font-weight:800;background:var(--soft);color:var(--deep);border-radius:999px;padding:4px 10px;white-space:nowrap}
 .pill.hot{background:var(--deep);color:#fff}
 .back{display:inline-flex;align-items:center;gap:6px;color:var(--deep);font-weight:800;text-decoration:none;min-height:44px}
@@ -308,7 +310,7 @@ function home(){
   $('list').innerHTML=order.map(c=>{const d=exD(c),[l,hot]=left(c),p=prog(c.id);
     return `<a class="ex${d&&d<new Date()?' past':''}" href="#c-${c.id}"><div class="dt">${d?`<small>${fd(d,{month:'short'})}</small><b>${d.getDate()}</b><small>${fd(d,{weekday:'short'})}</small>`:'<b>?</b><small>TBA</small>'}</div>
     <div><h3>${esc(c.name)}</h3><div class="m">${d?ft(d)+(enS(c)?' – '+esc(enS(c)):''):'See department'} · ${p.p}% ready${(()=>{const V=vt(cs(c.id).topics);return V.tot?' · '+hm(V.left)+' video left':''})()}</div>${d&&d>new Date()?`<div class="ccd" data-cd="${+d}"></div>`:''}<div class="mini"><div data-w="${p.p}"></div></div></div>
-    <span class="pill${hot}">${l}</span></a>`}).join('');
+    <div class="rt"><span class="pill${hot}">${l}</span><div class="mr" style="--p:${p.p}"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" class="b"/><circle cx="22" cy="22" r="18" class="f" pathLength="100" style="stroke-dashoffset:100" data-ring="${p.p}"/></svg><b>${p.p}%</b></div></div></a>`}).join('');
   grow();
 }
 const parts=t=>{let ms=Math.max(0,t-Date.now());const D=Math.floor(ms/DAY);ms-=D*DAY;const H=Math.floor(ms/36e5);ms-=H*36e5;const M=Math.floor(ms/6e4),X=Math.floor((ms-M*6e4)/1e3);return[D,H,M,X]};
@@ -319,7 +321,7 @@ function tick(){
   const cb=$('ccd');if(cb&&cb.dataset.big&&$('v-course').classList.contains('on'))cb.innerHTML=boxes(+cb.dataset.big);
   document.querySelectorAll('[data-cd]').forEach(e=>{const [D,H,M,X]=parts(+e.dataset.cd);e.textContent='⏳ '+(D?D+'d ':'')+H+'h '+p2(M)+'m '+p2(X)+'s'});
 }
-const grow=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('[data-w]').forEach(b=>b.style.width=b.dataset.w+'%')));
+const grow=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{document.querySelectorAll('[data-w]').forEach(b=>b.style.width=b.dataset.w+'%');document.querySelectorAll('[data-ring]').forEach(c=>c.style.strokeDashoffset=100-(+c.dataset.ring))}));
 
 // ---------- course
 let cur=null;
@@ -592,7 +594,7 @@ function route(){
 }
 addEventListener('hashchange',route);route();
 addEventListener('visibilitychange',()=>{if(!document.hidden&&!location.hash.startsWith('#c-'))route()});
-const APPV=23;
+const APPV=24;
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})});setInterval(()=>reg.update().catch(()=>{}),15*60e3)}).catch(()=>{});
   let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl||!navigator.serviceWorker.controller)return;rl=true;save();location.reload()})}
 $('upd').onclick=async()=>{const b=$('upd');b.textContent='Checking…';try{const r=await navigator.serviceWorker?.getRegistration();if(r)await r.update();if(window.caches){const k=await caches.keys();await Promise.all(k.map(x=>caches.delete(x)))}}catch(e){}save();location.reload()};
