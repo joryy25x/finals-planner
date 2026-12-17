@@ -420,10 +420,10 @@ function sessList(){
     <input class="goal" data-f="goal" value="${esc(x.goal||'')}" placeholder="🎯 Goal for this session" aria-label="Goal">
     <ul class="tp">${x.tasks.length?x.tasks.map(t=>{const tp=t.ref&&topicById(x.c,t.ref),dn=tp?tp.d:t.d,lbl=tp?tp.t:t.t,lf=tp&&tp.dur&&!tp.d?' · '+hm(itemLeft(tp))+' left':'';return `<li class="${dn?'d':''}"><label><input type="checkbox" data-st="${t.id}" ${dn?'checked':''}><span>${esc(lbl)}<small class="note">${lf}</small></span></label><button class="g" data-sr="${t.id}" aria-label="Remove task">✕</button></li>`}).join(''):'<li class="empty">No tasks yet. Pick from the checklist below or write your own.</li>'}</ul>
     <div class="sadd"><select data-sa aria-label="Add from checklist"><option value="">+ From ${esc(c.sh)} checklist…</option>${opts.map(t=>`<option value="${t.id}">${esc(t.t)}</option>`).join('')}</select><input data-sw placeholder="Or write your own task" aria-label="Your own task" autocomplete="off"><button data-sb>Add</button></div>
-    <div class="logr"><span>⏱ Studied: <b>${hm(mins(l=>l.sid===x.id))}</b></span><label class="mins"><input type="number" data-lm min="1" max="600" inputmode="numeric" placeholder="60" aria-label="Minutes studied"><span>min</span></label><button data-lb>Log time</button></div>
+    ${(()=>{const sm=mins(l=>l.sid===x.id),rest=Math.max(0,x.len-sm);return `<div class="logr"><span>⏱ Studied: <b>${hm(sm)}</b>${sm?` <button class="g" data-lu style="min-height:30px;font-size:13px">Undo last</button>`:''}</span><label class="mins"><input type="number" data-lm min="1" max="600" inputmode="numeric" value="${rest||''}" placeholder="0" aria-label="Minutes studied"><span>min</span></label><button class="p" data-lb>✓ I studied this, log it</button></div>`})()}
     <div class="files">${(x.files||[]).map(f=>`<button class="f" data-fo="${f.id}" aria-label="Open ${esc(f.name)}">${/^image/.test(f.type)?`<img data-fid="${f.id}" alt="">`:esc(f.name.slice(0,24))}<span class="x" data-fx="${f.id}" role="button" aria-label="Remove file">✕</span></button>`).join('')}</div>
     <label class="up">📎 Upload what I studied<input type="file" data-fu multiple accept="image/*,application/pdf,.doc,.docx,.ppt,.pptx,.txt"></label>
-    <div class="row" style="margin-top:12px"><button class="p" data-ss>▶ Start ${hm(x.len)} timer</button><button class="g" data-sd>Delete session</button></div></div>`}).join(''):`<div class="box empty">${exT.length&&!ses.length?'Exam day. Rest, or add a light review session.':'No sessions planned for this day.'}</div>`;
+    <div class="row" style="margin-top:12px;justify-content:space-between"><button class="g" data-ss>▶ Use the timer instead</button><button class="g" data-sd>Delete session</button></div></div>`}).join(''):`<div class="box empty">${exT.length&&!ses.length?'Exam day. Rest, or add a light review session.':'No sessions planned for this day.'}</div>`;
   thumbs();
 }
 $('chips').addEventListener('click',e=>{const b=e.target.closest('[data-day]');if(!b)return;selDay=b.dataset.day;document.querySelectorAll('.chips button').forEach(x=>x.classList.toggle('on',x===b));sessList()});
@@ -446,6 +446,7 @@ $('sess').addEventListener('click',e=>{const fx=e.target.closest('[data-fx]');if
   if(b.dataset.sr!==undefined){x.tasks=x.tasks.filter(z=>z.id!==b.dataset.sr)}
   else if(b.dataset.sb!==undefined){const w=b.closest('.sadd').querySelector('[data-sw]'),v=w.value.trim();if(!v)return;x.tasks.push({id:uid(),t:v.slice(0,140),d:false})}
   else if(b.dataset.lb!==undefined){const inp=b.closest('.logr').querySelector('[data-lm]'),v=Math.round(+inp.value);if(!(v>=1&&v<=600)){inp.focus();toast('Type the minutes you studied');return}own(selDay);S.log.push({day:selDay,c:x.c,m:v,sid:x.id,manual:1});toast('Logged '+hm(v)+' ✓')}
+  else if(b.dataset.lu!==undefined){for(let i=S.log.length-1;i>=0;i--)if(S.log[i].sid===x.id){const [g]=S.log.splice(i,1);toast('Removed '+hm(g.m));break}}
   else if(b.dataset.sd!==undefined){arr.splice(arr.indexOf(x),1)}
   else if(b.dataset.ss!==undefined){save();$('tc').value=x.c;$('tm').value=x.len;T.left=0;T.run=false;$('clk').textContent=fmt(x.len*60);go('focus');startT();return}
   else return;
@@ -559,7 +560,7 @@ function route(){
 }
 addEventListener('hashchange',route);route();
 addEventListener('visibilitychange',()=>{if(!document.hidden&&!location.hash.startsWith('#c-'))route()});
-const APPV=17;
+const APPV=18;
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})});setInterval(()=>reg.update().catch(()=>{}),15*60e3)}).catch(()=>{});
   let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl||!navigator.serviceWorker.controller)return;rl=true;save();location.reload()})}
 $('upd').onclick=async()=>{const b=$('upd');b.textContent='Checking…';try{const r=await navigator.serviceWorker?.getRegistration();if(r)await r.update();if(window.caches){const k=await caches.keys();await Promise.all(k.map(x=>caches.delete(x)))}}catch(e){}save();location.reload()};
