@@ -150,6 +150,7 @@ dialog label{display:grid;gap:4px;font-weight:700}
       <div class="row" style="justify-content:start"><a class="btn p" href="final-exams.ics">Exam alerts</a><a class="btn" href="study-reminders.ics">Daily study reminders</a></div>
       <p class="note" style="margin:12px 0 0">Exam alerts ring the day before and 3 hours before each exam. Daily reminders come at 10:00 with that day's plan, and at 21:00 to tick off what you finished.</p>
     </div>
+    <p class="note" style="text-align:center;margin:4px 0 18px"><span id="ver"></span> · <button class="g" id="upd" style="min-height:36px;text-decoration:underline">Check for updates</button></p>
   </div>
 </main>
 
@@ -530,7 +531,11 @@ function route(){
 }
 addEventListener('hashchange',route);route();
 addEventListener('visibilitychange',()=>{if(!document.hidden&&!location.hash.startsWith('#c-'))route()});
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+const APPV=16;
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})});setInterval(()=>reg.update().catch(()=>{}),15*60e3)}).catch(()=>{});
+  let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl||!navigator.serviceWorker.controller)return;rl=true;save();location.reload()})}
+$('upd').onclick=async()=>{const b=$('upd');b.textContent='Checking…';try{const r=await navigator.serviceWorker?.getRegistration();if(r)await r.update();if(window.caches){const k=await caches.keys();await Promise.all(k.map(x=>caches.delete(x)))}}catch(e){}save();location.reload()};
+$('ver').textContent='App version '+APPV;
 }
 </script>
 </body>

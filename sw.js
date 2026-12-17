@@ -1,4 +1,5 @@
-const V='finals-v15',F=['./','index.html','manifest.json','icon-pink-180.png','icon-pink-192.png','icon-pink-512.png','final-exams.ics','study-reminders.ics','jspdf.umd.min.js'];
-self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(F)));self.skipWaiting()});
-self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))));self.clients.claim()});
-self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;e.respondWith(fetch(e.request).then(r=>{const c=r.clone();caches.open(V).then(x=>x.put(e.request,c));return r}).catch(()=>caches.match(e.request).then(r=>r||caches.match('index.html'))))});
+const V='finals-v16',F=['./','index.html','manifest.json','icon-pink-180.png','icon-pink-192.png','icon-pink-512.png','final-exams.ics','study-reminders.ics','jspdf.umd.min.js'];
+self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>Promise.all(F.map(u=>fetch(u,{cache:'no-store'}).then(r=>c.put(u,r)))))) ;self.skipWaiting()});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
+self.addEventListener('fetch',e=>{const q=e.request;if(q.method!=='GET')return;const same=new URL(q.url).origin===location.origin;
+  e.respondWith(fetch(same?new Request(q,{cache:'no-store'}):q).then(r=>{if(r.ok){const c=r.clone();caches.open(V).then(x=>x.put(q,c))}return r}).catch(()=>caches.match(q).then(r=>r||caches.match('index.html'))))});
