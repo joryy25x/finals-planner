@@ -423,7 +423,7 @@ function sessList(){
     ${(()=>{const sm=mins(l=>l.sid===x.id),rest=Math.max(0,x.len-sm);return `<div class="logr"><span>⏱ Studied: <b>${hm(sm)}</b>${sm?` <button class="g" data-lu style="min-height:30px;font-size:13px">Undo last</button>`:''}</span><label class="mins"><input type="number" data-lm min="1" max="600" inputmode="numeric" value="${rest||''}" placeholder="0" aria-label="Minutes studied"><span>min</span></label><button class="p" data-lb>✓ I studied this, log it</button></div>`})()}
     <div class="files">${(x.files||[]).map(f=>`<button class="f" data-fo="${f.id}" aria-label="Open ${esc(f.name)}">${/^image/.test(f.type)?`<img data-fid="${f.id}" alt="">`:esc(f.name.slice(0,24))}<span class="x" data-fx="${f.id}" role="button" aria-label="Remove file">✕</span></button>`).join('')}</div>
     <label class="up">📎 Upload what I studied<input type="file" data-fu multiple accept="image/*,application/pdf,.doc,.docx,.ppt,.pptx,.txt"></label>
-    <div class="row" style="margin-top:12px;justify-content:space-between"><button class="g" data-ss>▶ Use the timer instead</button><button class="g" data-sd>Delete session</button></div></div>`}).join(''):`<div class="box empty">${exT.length&&!ses.length?'Exam day. Rest, or add a light review session.':'No sessions planned for this day.'}</div>`;
+    <div class="row" style="margin-top:12px"><button class="p" data-ss>▶ Start ${hm(x.len)} timer</button><button class="g" data-sd>Delete session</button></div></div>`}).join(''):`<div class="box empty">${exT.length&&!ses.length?'Exam day. Rest, or add a light review session.':'No sessions planned for this day.'}</div>`;
   thumbs();
 }
 $('chips').addEventListener('click',e=>{const b=e.target.closest('[data-day]');if(!b)return;selDay=b.dataset.day;document.querySelectorAll('.chips button').forEach(x=>x.classList.toggle('on',x===b));sessList()});
@@ -560,7 +560,7 @@ function route(){
 }
 addEventListener('hashchange',route);route();
 addEventListener('visibilitychange',()=>{if(!document.hidden&&!location.hash.startsWith('#c-'))route()});
-const APPV=18;
+const APPV=19;
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})});setInterval(()=>reg.update().catch(()=>{}),15*60e3)}).catch(()=>{});
   let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl||!navigator.serviceWorker.controller)return;rl=true;save();location.reload()})}
 $('upd').onclick=async()=>{const b=$('upd');b.textContent='Checking…';try{const r=await navigator.serviceWorker?.getRegistration();if(r)await r.update();if(window.caches){const k=await caches.keys();await Promise.all(k.map(x=>caches.delete(x)))}}catch(e){}save();location.reload()};
