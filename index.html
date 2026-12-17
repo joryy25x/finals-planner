@@ -105,6 +105,12 @@ a.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;bord
 .wk .b{border-radius:8px 8px 3px 3px;background:linear-gradient(var(--pink),var(--deep));min-height:3px}
 .wk .g{position:absolute;left:0;right:0;border-top:2px dashed var(--deep);font-size:11px;color:var(--deep);font-weight:800;text-align:right}
 #tips li{margin:6px 0}
+.mins{display:inline-flex;align-items:center;gap:6px;border:2px solid var(--line);border-radius:14px;background:#fff;padding-right:12px;flex:1 1 110px}.mins input{border:0;width:100%;min-width:0;flex:1}.mins span{font-weight:800;color:var(--mute)}
+.logr{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;font-weight:700}.logr>span{flex:1 1 100%}.logr .mins{flex:1 1 100px}
+.files{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.files .f{position:relative;width:76px;height:76px;border-radius:14px;overflow:hidden;background:var(--top);display:flex;align-items:center;justify-content:center;text-align:center;font-size:11px;font-weight:700;padding:4px;cursor:pointer;border:0}
+.files .f img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.files .x{position:absolute;top:2px;right:2px;width:24px;height:24px;min-height:0;padding:0;border-radius:50%;background:rgb(91 42 69/.75);color:#fff;font-size:12px;z-index:1}
+.up{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border-radius:999px;border:2px dashed var(--pink);color:var(--deep);font-weight:800;cursor:pointer;margin-top:10px}.up input{display:none}
+.viewer{position:fixed;inset:0;background:rgb(40 12 28/.92);z-index:20;display:none;flex-direction:column;align-items:center;justify-content:center;padding:calc(16px + env(safe-area-inset-top)) 12px calc(16px + env(safe-area-inset-bottom))}.viewer.on{display:flex}.viewer img,.viewer iframe{max-width:100%;max-height:80vh;border-radius:12px;background:#fff}.viewer iframe{width:100%;height:80vh;border:0}.viewer .row{margin-top:12px}
 .sv{font-size:13px;color:var(--mute);font-weight:700;height:20px;margin-top:6px}
 .empty{color:var(--mute);font-size:15px;padding:6px 0}
 .tabs{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:2px solid var(--soft);display:flex;justify-content:space-around;padding:6px 0 calc(6px + env(safe-area-inset-bottom));z-index:5}
@@ -187,7 +193,7 @@ dialog label{display:grid;gap:4px;font-weight:700}
     <div class="box set">
       <h2 style="margin:0">Settings</h2>
       <label>Study hours per day<input type="number" id="hpd" min="1" max="14" step="1" inputmode="numeric"></label>
-      <label>Session length<select id="sl"><option value="60">1 hour</option><option value="90">1.5 hours</option><option value="120">2 hours</option><option value="150">2.5 hours</option><option value="180">3 hours</option></select></label>
+      <label>Session length (minutes)<input type="number" id="sl" min="10" max="600" step="5" inputmode="numeric"></label>
       <label>Hours per checklist item without video time, roughly<input type="number" id="hpt" min="0.5" max="8" step="0.5" inputmode="decimal"></label>
       <button class="p" id="ics">Add exam reminders to my calendar</button>
       <span class="note">Adds all 5 exams with alerts a day before and 3 hours before. Tap Add All when your calendar opens.</span>
@@ -210,7 +216,7 @@ dialog label{display:grid;gap:4px;font-weight:700}
   <header><div class="w"><div class="hi">Focus</div><h1 class="big">Study timer</h1></div></header>
   <div class="w">
     <div class="box">
-      <div class="row"><select id="tc" aria-label="Course"></select><select id="tm" aria-label="Length"><option value="25">25 min</option><option value="50">50 min</option><option value="90">90 min</option><option value="120">2 hours</option><option value="150">2.5 hours</option><option value="180">3 hours</option></select></div>
+      <div class="row"><select id="tc" aria-label="Course"></select><label class="mins"><input type="number" id="tm" value="25" min="1" max="600" inputmode="numeric" aria-label="Minutes"><span>min</span></label></div>
       <div class="clock" id="clk">25:00</div>
       <div class="pbar" style="height:12px"><div id="tbr"></div></div>
       <div class="row" style="margin-top:16px"><button class="p" id="tgo">Start</button><button id="tst">Stop and save</button></div>
@@ -235,6 +241,7 @@ dialog label{display:grid;gap:4px;font-weight:700}
   <div class="row" style="justify-content:start"><button class="p" value="ok">Save</button><button value="cancel" formnovalidate>Cancel</button></div>
 </form></dialog>
 <div class="toast" id="toast"></div>
+<div class="viewer" id="vw"><div id="vwc"></div><div class="row"><a class="btn" id="vwo" target="_blank" rel="noopener">Open</a><button class="p" id="vwx">Close</button></div></div>
 
 <script>
 {
@@ -394,25 +401,38 @@ function sessV(){
   const on=document.querySelector('.chips .on');if(on)on.scrollIntoView({block:'nearest',inline:'center'});
   sessList();
 }
+const FDB=(()=>{let p;return()=>p||(p=new Promise((ok,no)=>{const q=indexedDB.open('finals-files',1);q.onupgradeneeded=()=>q.result.createObjectStore('files',{keyPath:'id'});q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}))})();
+const fput=async o=>{const d=await FDB();return new Promise((ok,no)=>{const t=d.transaction('files','readwrite');t.objectStore('files').put(o);t.oncomplete=ok;t.onerror=()=>no(t.error)})};
+const fget=async id=>{const d=await FDB();return new Promise(ok=>{const q=d.transaction('files').objectStore('files').get(id);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)})};
+const fdel=async id=>{const d=await FDB();d.transaction('files','readwrite').objectStore('files').delete(id)};
+const shrink=f=>new Promise(ok=>{if(!/^image\//.test(f.type)||/gif/.test(f.type)){ok(f);return}const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>ok(b||f),'image/jpeg',.82)};im.onerror=()=>{URL.revokeObjectURL(u);ok(f)};im.src=u});
+const urls={};const furl=async id=>{if(urls[id])return urls[id];const o=await fget(id);if(!o)return null;return urls[id]=URL.createObjectURL(o.blob)};
+function thumbs(){document.querySelectorAll('img[data-fid]').forEach(async im=>{const u=await furl(im.dataset.fid);if(u)im.src=u})}
 function sessList(){
   const k=selDay,ses=getDay(k),exT=C.filter(c=>exD(c)&&key(exD(c))===k);
-  let tt=0,td=0,mins=0;ses.forEach(x=>{mins+=x.len;x.tasks.forEach(t=>{tt++;const tp=t.ref&&topicById(x.c,t.ref);if(tp?tp.d:t.d)td++})});
+  let tt=0,td=0,pm=0;ses.forEach(x=>{pm+=x.len;x.tasks.forEach(t=>{tt++;const tp=t.ref&&topicById(x.c,t.ref);if(tp?tp.d:t.d)td++})});
   const pp=tt?Math.round(td/tt*100):0,dd=pd(k+' 00:00');
-  $('dsum').innerHTML=`<div class="dsum"><div class="sh"><h2 style="font-size:19px">${esc(fd(dd,{weekday:'long',day:'numeric',month:'long'}))}</h2><span class="k">${pp}%</span></div><div class="note">${exT.length?'🎓 Exam: '+esc(exT.map(c=>c.sh+' at '+ft(exD(c))).join(', '))+' · ':''}${ses.length} session${ses.length===1?'':'s'} · ${hm(mins)} · ${td} of ${tt} tasks done${S.days[k]?'':' · suggested'}</div><div class="mini" style="margin-top:8px"><div style="width:${pp}%"></div></div></div>`;
+  $('dsum').innerHTML=`<div class="dsum"><div class="sh"><h2 style="font-size:19px">${esc(fd(dd,{weekday:'long',day:'numeric',month:'long'}))}</h2><span class="k">${pp}%</span></div><div class="note">${exT.length?'🎓 Exam: '+esc(exT.map(c=>c.sh+' at '+ft(exD(c))).join(', '))+' · ':''}${ses.length} session${ses.length===1?'':'s'} · ${hm(pm)} planned · ${hm(mins(l=>l.day===k))} studied · ${td} of ${tt} tasks done${S.days[k]?'':' · suggested'}</div><div class="mini" style="margin-top:8px"><div style="width:${pp}%"></div></div></div>`;
   const lens=[60,90,120,150,180];
   $('sess').innerHTML=ses.length?ses.map((x,i)=>{const c=C.find(y=>y.id===x.c)||C[0],opts=cs(c.id).topics.filter(t=>!t.d&&!x.tasks.some(z=>z.ref===t.id));
     return `<div class="box ses" data-sid="${x.id}" style="border-left:8px solid ${c.col}"><div class="sh"><h2>Session ${i+1}</h2><span class="k">${hm(x.len)}</span></div>
-    <div class="row" style="margin-top:8px"><select data-f="c" aria-label="Course">${C.map(y=>`<option value="${y.id}" ${y.id===x.c?'selected':''}>${esc(y.sh)}</option>`).join('')}</select><select data-f="len" aria-label="Length">${(lens.includes(x.len)?lens:[...lens,x.len].sort((a,b)=>a-b)).map(l=>`<option value="${l}" ${l===x.len?'selected':''}>${hm(l)}</option>`).join('')}</select></div>
+    <div class="row" style="margin-top:8px"><select data-f="c" aria-label="Course">${C.map(y=>`<option value="${y.id}" ${y.id===x.c?'selected':''}>${esc(y.sh)}</option>`).join('')}</select><label class="mins"><input type="number" data-f="len" value="${x.len}" min="5" max="600" step="5" inputmode="numeric" aria-label="Session minutes"><span>min</span></label></div>
     <input class="goal" data-f="goal" value="${esc(x.goal||'')}" placeholder="🎯 Goal for this session" aria-label="Goal">
     <ul class="tp">${x.tasks.length?x.tasks.map(t=>{const tp=t.ref&&topicById(x.c,t.ref),dn=tp?tp.d:t.d,lbl=tp?tp.t:t.t,lf=tp&&tp.dur&&!tp.d?' · '+hm(itemLeft(tp))+' left':'';return `<li class="${dn?'d':''}"><label><input type="checkbox" data-st="${t.id}" ${dn?'checked':''}><span>${esc(lbl)}<small class="note">${lf}</small></span></label><button class="g" data-sr="${t.id}" aria-label="Remove task">✕</button></li>`}).join(''):'<li class="empty">No tasks yet. Pick from the checklist below or write your own.</li>'}</ul>
     <div class="sadd"><select data-sa aria-label="Add from checklist"><option value="">+ From ${esc(c.sh)} checklist…</option>${opts.map(t=>`<option value="${t.id}">${esc(t.t)}</option>`).join('')}</select><input data-sw placeholder="Or write your own task" aria-label="Your own task" autocomplete="off"><button data-sb>Add</button></div>
+    <div class="logr"><span>⏱ Studied: <b>${hm(mins(l=>l.sid===x.id))}</b></span><label class="mins"><input type="number" data-lm min="1" max="600" inputmode="numeric" placeholder="60" aria-label="Minutes studied"><span>min</span></label><button data-lb>Log time</button></div>
+    <div class="files">${(x.files||[]).map(f=>`<button class="f" data-fo="${f.id}" aria-label="Open ${esc(f.name)}">${/^image/.test(f.type)?`<img data-fid="${f.id}" alt="">`:esc(f.name.slice(0,24))}<span class="x" data-fx="${f.id}" role="button" aria-label="Remove file">✕</span></button>`).join('')}</div>
+    <label class="up">📎 Upload what I studied<input type="file" data-fu multiple accept="image/*,application/pdf,.doc,.docx,.ppt,.pptx,.txt"></label>
     <div class="row" style="margin-top:12px"><button class="p" data-ss>▶ Start ${hm(x.len)} timer</button><button class="g" data-sd>Delete session</button></div></div>`}).join(''):`<div class="box empty">${exT.length&&!ses.length?'Exam day. Rest, or add a light review session.':'No sessions planned for this day.'}</div>`;
+  thumbs();
 }
 $('chips').addEventListener('click',e=>{const b=e.target.closest('[data-day]');if(!b)return;selDay=b.dataset.day;document.querySelectorAll('.chips button').forEach(x=>x.classList.toggle('on',x===b));sessList()});
 const sesOf=el=>{const box=el.closest('[data-sid]');if(!box)return null;const arr=own(selDay);return arr.find(x=>x.id===box.dataset.sid)};
 $('sess').addEventListener('change',e=>{const t=e.target,x=sesOf(t);if(!x)return;
+  if(t.dataset.fu!==undefined){const fs=[...t.files];if(!fs.length)return;const sid=x.id,day=selDay;toast('Saving '+fs.length+' file'+(fs.length>1?'s':'')+'…');
+    (async()=>{let ok=0;for(const f of fs){try{const b=await shrink(f),id=uid(),name=f.name||'file';await fput({id,sid,day,name,type:b.type||f.type,blob:b,at:Date.now()});const s2=own(day).find(z=>z.id===sid);if(s2){(s2.files=s2.files||[]).push({id,name,type:b.type||f.type})}ok++}catch(e){}}save();const y=scrollY;sessList();scrollTo(0,y);toast(ok?'Saved '+ok+' file'+(ok>1?'s':'')+' ✓':'Could not save the file')})();return}
   if(t.dataset.f==='c'){x.c=t.value;x.tasks=x.tasks.filter(z=>!z.ref);x.goal=''}
-  else if(t.dataset.f==='len')x.len=+t.value;
+  else if(t.dataset.f==='len'){const v=Math.round(+t.value);if(!(v>=5&&v<=600)){t.value=x.len;return}x.len=v}
   else if(t.dataset.f==='goal'){x.goal=t.value.slice(0,160);save();return}
   else if(t.dataset.st){const z=x.tasks.find(q=>q.id===t.dataset.st);if(!z)return;const tp=z.ref&&topicById(x.c,z.ref);if(tp){const b4=itemLeft(tp),w4=tp.d;tp.d=t.checked;if(tp.vids)tp.w=t.checked?tp.vids:Math.min(tp.w||0,tp.vids-1);track(x.c,tp,b4,w4)}else z.d=t.checked;if(t.checked)toast('Nice! ✓')}
   else if(t.dataset.sa!==undefined&&t.value){const tp=topicById(x.c,t.value);if(tp)x.tasks.push({id:uid(),ref:tp.id,t:tp.t,d:false})}
@@ -420,16 +440,23 @@ $('sess').addEventListener('change',e=>{const t=e.target,x=sesOf(t);if(!x)return
   save();const y=scrollY;sessList();scrollTo(0,y)});
 $('sess').addEventListener('input',e=>{if(e.target.dataset.f!=='goal')return;const x=sesOf(e.target);if(x){x.goal=e.target.value.slice(0,160);clearTimeout(e.target._t);e.target._t=setTimeout(save,400)}});
 $('sess').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.sw!==undefined){e.preventDefault();e.target.closest('.sadd').querySelector('[data-sb]').click()}});
-$('sess').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const x=sesOf(b);if(!x)return;const arr=S.days[selDay];
+$('sess').addEventListener('click',e=>{const fx=e.target.closest('[data-fx]');if(fx){e.preventDefault();const x=sesOf(fx);if(!x)return;own(selDay);const x2=sesOf(fx);x2.files=(x2.files||[]).filter(f=>f.id!==fx.dataset.fx);fdel(fx.dataset.fx);save();const y=scrollY;sessList();scrollTo(0,y);toast('File removed');return}
+  const fo=e.target.closest('[data-fo]');if(fo){openFile(fo.dataset.fo);return}
+  const b=e.target.closest('button');if(!b)return;const x=sesOf(b);if(!x)return;const arr=S.days[selDay];
   if(b.dataset.sr!==undefined){x.tasks=x.tasks.filter(z=>z.id!==b.dataset.sr)}
   else if(b.dataset.sb!==undefined){const w=b.closest('.sadd').querySelector('[data-sw]'),v=w.value.trim();if(!v)return;x.tasks.push({id:uid(),t:v.slice(0,140),d:false})}
+  else if(b.dataset.lb!==undefined){const inp=b.closest('.logr').querySelector('[data-lm]'),v=Math.round(+inp.value);if(!(v>=1&&v<=600)){inp.focus();toast('Type the minutes you studied');return}own(selDay);S.log.push({day:selDay,c:x.c,m:v,sid:x.id,manual:1});toast('Logged '+hm(v)+' ✓')}
   else if(b.dataset.sd!==undefined){arr.splice(arr.indexOf(x),1)}
-  else if(b.dataset.ss!==undefined){save();$('tc').value=x.c;const tm=$('tm');if(![...tm.options].some(o=>+o.value===x.len))tm.add(new Option(hm(x.len),x.len));tm.value=x.len;T.left=0;T.run=false;$('clk').textContent=fmt(x.len*60);go('focus');startT();return}
+  else if(b.dataset.ss!==undefined){save();$('tc').value=x.c;$('tm').value=x.len;T.left=0;T.run=false;$('clk').textContent=fmt(x.len*60);go('focus');startT();return}
   else return;
   save();const y=scrollY;sessList();scrollTo(0,y)});
+async function openFile(id){const o=await fget(id);if(!o){toast('File not found on this phone');return}const u=await furl(id);const c=$('vwc');c.innerHTML='';
+  if(/^image/.test(o.type)){const im=new Image();im.src=u;im.alt=o.name;c.appendChild(im)}else if(/pdf/.test(o.type)){const f=document.createElement('iframe');f.src=u;c.appendChild(f)}else{const p=document.createElement('p');p.style.color='#fff';p.textContent=o.name;c.appendChild(p)}
+  $('vwo').href=u;$('vwo').download=o.name;$('vw').classList.add('on')}
+$('vwx').onclick=()=>$('vw').classList.remove('on');
 $('sadd').onclick=()=>{const arr=own(selDay),c=upcoming()[0]||C[0];arr.push({id:uid(),c:c.id,len:S.sl,goal:'',tasks:[]});save();sessList();setTimeout(()=>{const l=document.querySelectorAll('.ses');if(l.length)l[l.length-1].scrollIntoView({behavior:'smooth'})},50)};
 $('sre').onclick=()=>{const k=selDay,prev=S.days[k];delete S.days[k];save();sessList();if(prev){const el=$('toast');el.innerHTML='New suggestion made <button class="g" style="color:#fff;min-height:30px">Undo</button>';el.classList.add('on');el.querySelector('button').onclick=()=>{S.days[k]=prev;save();sessList();el.classList.remove('on')};clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),5000)}};
-$('sl').onchange=e=>{S.sl=+e.target.value;save();sessV()};
+$('sl').onchange=e=>{const v=Math.round(+e.target.value);if(v>=10&&v<=600){S.sl=v;save();sessV()}else e.target.value=S.sl};
 function planV(){
   const P=plan(),act=new Set();P.forEach(x=>Object.keys(x.al).forEach(k=>act.add(k)));
   $('leg').innerHTML=C.filter(c=>act.has(c.id)).map(c=>`<span><span class="dot" style="background:${c.col}"></span>${esc(c.sh)}</span>`).join('');
@@ -492,13 +519,14 @@ $('pdf').onclick=async()=>{
     line('Study sessions',{s:15,b:true,g:6});
     const dayKeys=[...new Set([...Object.keys(S.days),...dayList().map(key)])].sort();
     for(const k of dayKeys){const ses=getDay(k);if(!ses.length)continue;const dt=pd(k+' 00:00');let tt=0,td=0;ses.forEach(x=>x.tasks.forEach(q=>{tt++;const tp=q.ref&&topicById(x.c,q.ref);if(tp?tp.d:q.d)td++}));
-      line(`${fd(dt,{weekday:'long',day:'numeric',month:'long'})}${S.days[k]?'':' (suggested)'} - ${td} of ${tt} tasks done`,{s:11,b:true});
-      ses.forEach((x,i)=>{const c=C.find(z=>z.id===x.c);line(`Session ${i+1}: ${c?c.sh:''}, ${hm(x.len)}${x.goal?' - Goal: '+x.goal:''}`,{x:10});x.tasks.forEach(q=>{const tp=q.ref&&topicById(x.c,q.ref);line(`[${(tp?tp.d:q.d)?'x':' '}] ${tp?tp.t:q.t}`,{x:24})})});y+=4}
+      line(`${fd(dt,{weekday:'long',day:'numeric',month:'long'})}${S.days[k]?'':' (suggested)'} - ${td} of ${tt} tasks done, ${hm(mins(l=>l.day===k))} studied`,{s:11,b:true});
+      for(const [i,x] of ses.entries()){const c=C.find(z=>z.id===x.c);const sm=mins(l=>l.sid===x.id);line(`Session ${i+1}: ${c?c.sh:''}, planned ${hm(x.len)}${sm?', studied '+hm(sm):''}${x.goal?' - Goal: '+x.goal:''}`,{x:10});x.tasks.forEach(q=>{const tp=q.ref&&topicById(x.c,q.ref);line(`[${(tp?tp.d:q.d)?'x':' '}] ${tp?tp.t:q.t}`,{x:24})});
+        if(x.files&&x.files.length){line('Uploaded: '+x.files.map(f=>f.name).join(', '),{x:24,c:[160,112,138]});for(const f of x.files){if(!/^image/.test(f.type))continue;const o=await fget(f.id);if(!o)continue;try{const du=await new Promise(ok=>{const rd=new FileReader();rd.onload=()=>ok(rd.result);rd.readAsDataURL(o.blob)});const im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=du});const w=160,h=Math.min(220,w*im.height/im.width);need(h+8);doc.addImage(du,/png/.test(o.type)?'PNG':'JPEG',M+24,y,w,h);y+=h+8}catch(e){}}}}y+=4}
     line('Study log',{s:15,b:true,g:6});
     const logDays=[...new Set([...S.log.map(x=>x.day),...S.prog.map(x=>x.day)])].sort();
     if(!logDays.length)line('Nothing logged yet.');
     logDays.forEach(k=>{const f=mins(x=>x.day===k),v=S.prog.filter(x=>x.day===k).reduce((a,x)=>a+Math.max(0,x.m),0),n=S.prog.filter(x=>x.day===k).reduce((a,x)=>a+x.n,0),byC=C.map(c=>[c.sh,mins(x=>x.day===k&&x.c===c.id)]).filter(z=>z[1]);
-      line(`${fd(pd(k+' 00:00'))}: focus ${hm(f)}, video watched ${hm(v)}, ${n} items finished${byC.length?' ('+byC.map(z=>z[0]+' '+hm(z[1])).join(', ')+')':''}`)});
+      line(`${fd(pd(k+' 00:00'))}: studied ${hm(f)}, video watched ${hm(v)}, ${n} items finished${byC.length?' ('+byC.map(z=>z[0]+' '+hm(z[1])).join(', ')+')':''}`)});
     const name='finals-report-'+key(now)+'.pdf',blob=doc.output('blob'),file=new File([blob],name,{type:'application/pdf'});
     if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'Finals study report'})}catch(e){if(e.name!=='AbortError')doc.save(name)}}else doc.save(name);
   }catch(e){console.error(e);toast('Could not make the PDF. Check your internet and try again.')}
@@ -509,12 +537,12 @@ $('tc').innerHTML=C.map(c=>`<option value="${c.id}">${esc(c.sh)}</option>`).join
 {const n=upcoming()[0];if(n)$('tc').value=n.id}
 const T={run:false,end:0,len:0,left:0,ac:null};
 const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
-function startT(){if(!T.left){T.len=+$('tm').value*60;T.left=T.len}T.end=Date.now()+T.left*1e3;T.run=true;$('tgo').textContent='Pause';try{T.ac=T.ac||new (window.AudioContext||window.webkitAudioContext)();T.ac.resume()}catch(e){}}
-function logT(){const m=Math.round((T.len-T.left)/60);if(m>=1){S.log.push({day:key(new Date()),c:$('tc').value,m});save();toast('Saved '+m+' min of '+C.find(c=>c.id===$('tc').value).sh)}T.run=false;T.left=0;$('tgo').textContent='Start';$('clk').textContent=fmt(+$('tm').value*60);$('tbr').style.width='0';hist()}
+function startT(){if(!T.left){const v=+$('tm').value;if(!(v>0&&v<=600)){toast('Type the minutes first');return}T.len=Math.round(v*60);T.left=T.len}T.end=Date.now()+T.left*1e3;T.run=true;$('tgo').textContent='Pause';try{T.ac=T.ac||new (window.AudioContext||window.webkitAudioContext)();T.ac.resume()}catch(e){}}
+function logT(){const m=Math.round((T.len-T.left)/60);if(m>=1){S.log.push({day:key(new Date()),c:$('tc').value,m});save();toast('Saved '+m+' min of '+C.find(c=>c.id===$('tc').value).sh)}T.run=false;T.left=0;$('tgo').textContent='Start';$('clk').textContent=fmt(Math.round((+$('tm').value||25)*60));$('tbr').style.width='0';hist()}
 function beep(){try{const a=T.ac,o=a.createOscillator(),g=a.createGain();o.frequency.value=880;o.connect(g);g.connect(a.destination);g.gain.setValueAtTime(.2,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+1.2);o.start();o.stop(a.currentTime+1.2)}catch(e){}}
 $('tgo').onclick=()=>{if(T.run){T.left=Math.max(0,Math.round((T.end-Date.now())/1e3));T.run=false;$('tgo').textContent='Resume'}else startT()};
 $('tst').onclick=()=>{if(T.run)T.left=Math.max(0,Math.round((T.end-Date.now())/1e3));if(T.len)logT()};
-$('tm').onchange=()=>{if(!T.run&&!T.left)$('clk').textContent=fmt(+$('tm').value*60)};
+$('tm').oninput=()=>{const v=+$('tm').value;if(!T.run&&!T.left&&v>0&&v<=600)$('clk').textContent=fmt(Math.round(v*60))};
 function hist(){const rows=C.map(c=>({c,m:mins(x=>x.c===c.id)})),mx=Math.max(60,...rows.map(r=>r.m)),today=mins(x=>x.day===key(new Date()));
   $('hist').innerHTML=`<div class="note" style="margin-bottom:8px">Today: ${fh(today)} of your ${S.hpd}h goal</div>`+rows.map(r=>`<div class="hr"><span>${esc(r.c.sh)}</span><div><div class="b" style="width:${r.m/mx*100}%;background:${r.c.col}"></div></div><span>${fh(r.m)}</span></div>`).join('')}
 setInterval(()=>{tick();if(T.run){T.left=Math.max(0,Math.round((T.end-Date.now())/1e3));$('clk').textContent=fmt(T.left);$('tbr').style.width=(1-T.left/T.len)*100+'%';if(!T.left){beep();logT()}}},1000);
@@ -531,7 +559,7 @@ function route(){
 }
 addEventListener('hashchange',route);route();
 addEventListener('visibilitychange',()=>{if(!document.hidden&&!location.hash.startsWith('#c-'))route()});
-const APPV=16;
+const APPV=17;
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})});setInterval(()=>reg.update().catch(()=>{}),15*60e3)}).catch(()=>{});
   let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl||!navigator.serviceWorker.controller)return;rl=true;save();location.reload()})}
 $('upd').onclick=async()=>{const b=$('upd');b.textContent='Checking…';try{const r=await navigator.serviceWorker?.getRegistration();if(r)await r.update();if(window.caches){const k=await caches.keys();await Promise.all(k.map(x=>caches.delete(x)))}}catch(e){}save();location.reload()};
