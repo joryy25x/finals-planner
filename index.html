@@ -57,6 +57,8 @@ h2{font-size:24px;margin:26px 0 12px}
 .ex .m{font-size:14px;color:var(--mute);font-weight:600}
 .mini{height:8px;background:var(--soft);border-radius:9px;overflow:hidden;margin-top:8px}
 .mini div,.pbar div{height:100%;background:linear-gradient(90deg,var(--pink),var(--deep));border-radius:9px;width:0;transition:width 1s cubic-bezier(.2,.8,.2,1)}
+#ccd div{background:#fff}
+.ccd{font-family:Fredoka,sans-serif;font-weight:600;color:var(--deep);font-size:15px;margin-top:6px;font-variant-numeric:tabular-nums}
 .pill{font-size:13px;font-weight:800;background:var(--soft);color:var(--deep);border-radius:999px;padding:4px 10px;white-space:nowrap}
 .pill.hot{background:var(--deep);color:#fff}
 .back{display:inline-flex;align-items:center;gap:6px;color:var(--deep);font-weight:800;text-decoration:none;min-height:44px}
@@ -123,6 +125,7 @@ dialog label{display:grid;gap:4px;font-weight:700}
     <a class="back" href="#home">‹ All exams</a>
     <h1 class="big" id="cn" style="margin-bottom:6px"></h1>
     <div class="hi" id="cm"></div>
+    <div class="cd" id="ccd" style="margin-top:14px"></div>
     <div class="pc"><span class="hi" id="cc"></span><b id="cp">0%</b></div>
     <div class="pbar"><div id="cbar"></div></div>
   </div></header>
@@ -230,12 +233,18 @@ function home(){
   const order=[...C].sort((a,b)=>(exD(a)||new Date(2100,0))-(exD(b)||new Date(2100,0)));
   $('list').innerHTML=order.map(c=>{const d=exD(c),[l,hot]=left(c),p=prog(c.id);
     return `<a class="ex${d&&d<new Date()?' past':''}" href="#c-${c.id}"><div class="dt">${d?`<small>${fd(d,{month:'short'})}</small><b>${d.getDate()}</b><small>${fd(d,{weekday:'short'})}</small>`:'<b>?</b><small>TBA</small>'}</div>
-    <div><h3>${esc(c.name)}</h3><div class="m">${d?ft(d)+(enS(c)?' – '+esc(enS(c)):''):'See department'} · ${p.p}% ready</div><div class="mini"><div data-w="${p.p}"></div></div></div>
+    <div><h3>${esc(c.name)}</h3><div class="m">${d?ft(d)+(enS(c)?' – '+esc(enS(c)):''):'See department'} · ${p.p}% ready</div>${d&&d>new Date()?`<div class="ccd" data-cd="${+d}"></div>`:''}<div class="mini"><div data-w="${p.p}"></div></div></div>
     <span class="pill${hot}">${l}</span></a>`}).join('');
   grow();
 }
-function tick(){const n=upcoming()[0],el=$('cd');if(!n||!el)return;let ms=Math.max(0,exD(n)-new Date());const D=Math.floor(ms/DAY);ms-=D*DAY;const H=Math.floor(ms/36e5);ms-=H*36e5;const M=Math.floor(ms/6e4),Sx=Math.floor((ms-M*6e4)/1e3),p=x=>String(x).padStart(2,'0');
-  el.innerHTML=[[D,'days'],[p(H),'hours'],[p(M),'min'],[p(Sx),'sec']].map(([v,l])=>`<div><b>${v}</b><small>${l}</small></div>`).join('')}
+const parts=t=>{let ms=Math.max(0,t-Date.now());const D=Math.floor(ms/DAY);ms-=D*DAY;const H=Math.floor(ms/36e5);ms-=H*36e5;const M=Math.floor(ms/6e4),X=Math.floor((ms-M*6e4)/1e3);return[D,H,M,X]};
+const p2=x=>String(x).padStart(2,'0');
+const boxes=t=>{const [D,H,M,X]=parts(t);return [[D,'days'],[p2(H),'hours'],[p2(M),'min'],[p2(X),'sec']].map(([v,l])=>`<div><b>${v}</b><small>${l}</small></div>`).join('')};
+function tick(){
+  const n=upcoming()[0],el=$('cd');if(n&&el)el.innerHTML=boxes(+exD(n));
+  const cb=$('ccd');if(cb&&cb.dataset.big&&$('v-course').classList.contains('on'))cb.innerHTML=boxes(+cb.dataset.big);
+  document.querySelectorAll('[data-cd]').forEach(e=>{const [D,H,M,X]=parts(+e.dataset.cd);e.textContent='⏳ '+(D?D+'d ':'')+H+'h '+p2(M)+'m '+p2(X)+'s'});
+}
 const grow=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('[data-w]').forEach(b=>b.style.width=b.dataset.w+'%')));
 
 // ---------- course
@@ -243,9 +252,9 @@ let cur=null;
 function course(id){
   const c=C.find(x=>x.id===id);if(!c){go('home');return}cur=c;
   $('cn').textContent=c.name;
-  const [l]=left(c);$('cm').textContent=when(c)+(cs(id).room?' · '+cs(id).room:'')+(exD(c)&&l!=='done'?' · '+l+(l.endsWith('days')?' left':''):'');
+  const [l]=left(c);$('cm').textContent=when(c)+(cs(id).room?' · '+cs(id).room:'');
   $('cnote').value=cs(id).note||'';$('csv').textContent=cs(id).noteAt?'Saved '+new Date(cs(id).noteAt).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
-  $('cbar').style.width='0';list();
+  $('cbar').style.width='0';const d=exD(c);$('ccd').style.display=d&&d>new Date()?'':'none';$('ccd').dataset.big=d?+d:'';list();tick();
 }
 function list(){
   const id=cur.id,tp=cs(id).topics,p=prog(id);
