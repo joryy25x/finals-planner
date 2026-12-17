@@ -201,7 +201,7 @@ const C=[
 {id:'db',code:'0612341',name:'Database Management Systems',sh:'Databases',cr:3,ex:'2026-12-30 12:00',en:'14:00',col:'#a8e0c8'},
 {id:'prob',code:'0600304',name:'Engineering Probability & Statistics',sh:'Prob & Stats',cr:3,ex:'2027-01-02 18:00',en:'20:00',col:'#ffd59e'},
 {id:'circ',code:'0610213',name:'Linear Circuits Analysis',sh:'Circuits',cr:3,ex:'2027-01-04 12:00',en:'14:00',col:'#a9d4ff'}];
-const SEC=id=>['isl','db'].includes(id)?[['new','Checklist','']]:[['new','New material','Most important'],['r1','First exam review',''],['r2','Second exam review','']];
+const SEC=id=>id==='isl'?[['new','Checklist','']]:id==='db'?[['new','New material','Most important'],['r1','Exam review (Ch 1–8)','']]:[['new','New material','Most important'],['r1','First exam review',''],['r2','Second exam review','']];
 const DAY=864e5,LK='finals-planner-v1';
 const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -211,6 +211,7 @@ try{const l=localStorage.getItem(LK);if(l)S=Object.assign(fresh(),JSON.parse(l))
 const SEED={
 emb:[['emb-c13','Class 13: UART (H)',105,15,'new'],['emb-c14','Class 14: I2C & SPI',93,9,'new'],['emb-r1a','Go over first exam notes',0,0,'r1'],['emb-r1b','Solve first exam past papers',0,0,'r1'],['emb-r2a','Go over second exam notes',0,0,'r2'],['emb-r2b','Solve second exam past papers',0,0,'r2']],
 prob:[['prob-c6','Chapter 6: Descriptive Statistics',186,9,'new'],['prob-c7','Chapter 7: Point Estimation of Parameters & Sampling Distributions',140,8,'new'],['prob-c8','Chapter 8: Confidence Level',99,3,'new'],['prob-c9','Chapter 9: Hypothesis Testing',204,5,'new'],['prob-fr','Final Review',377,5,'new'],['prob-r1a','Go over first exam notes',0,0,'r1'],['prob-r1b','Solve first exam past papers',0,0,'r1'],['prob-r2a','Go over second exam notes',0,0,'r2'],['prob-r2b','Solve second exam past papers',0,0,'r2']],
+db:[['db-c11','Chapter 11',0,0,'new'],['db-c14','Chapter 14',0,0,'new'],['db-c16','Chapter 16',0,0,'new'],['db-c17','Chapter 17',0,0,'new'],['db-c24','Chapter 24',0,0,'new'],['db-r1','Chapter 1',0,0,'r1'],['db-r2','Chapter 2',0,0,'r1'],['db-r3','Chapter 3',0,0,'r1'],['db-r4','Chapter 4',0,0,'r1'],['db-r5','Chapter 5',0,0,'r1'],['db-r6','Chapter 6',0,0,'r1'],['db-r7','Chapter 7',0,0,'r1'],['db-r8','Chapter 8',0,0,'r1']],
 circ:[['circ-c15','Chapter 15',34,0,'new'],['circ-c16a','Chapter 16, part one',106,0,'new'],['circ-c16b','Chapter 16, part two',128,0,'new'],['circ-c17','Chapter 17',81,0,'new'],['circ-c18','Chapter 18',95,0,'new'],['circ-r1a','Go over first exam notes',0,0,'r1'],['circ-r1b','Solve first exam past papers',0,0,'r1'],['circ-r2a','Go over second exam notes',0,0,'r2'],['circ-r2b','Solve second exam past papers',0,0,'r2']]};
 S.seeded=S.seeded||{};
 for(const [cid,items] of Object.entries(SEED)){if(S.seeded[cid])continue;S.c[cid]=S.c[cid]||{topics:[]};const tp=S.c[cid].topics;
