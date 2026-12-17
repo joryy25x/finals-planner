@@ -506,7 +506,7 @@ $('pdf').onclick=async()=>{
     const need=h=>{if(y+h>800){doc.addPage();y=M}};
     const line=(t,o={})=>{doc.setFont('helvetica',o.b?'bold':'normal');doc.setFontSize(o.s||10);doc.setTextColor(...(o.c||[91,42,69]));const ls=doc.splitTextToSize(clean(t),W-2*M-(o.x||0));need(ls.length*(o.s||10)*1.35);doc.text(ls,M+(o.x||0),y);y+=ls.length*(o.s||10)*1.35+(o.g||2)};
     const bar=(p,o={})=>{need(16);doc.setFillColor(255,214,229);doc.roundedRect(M+(o.x||0),y-4,200,7,3,3,'F');if(p>0){doc.setFillColor(224,90,138);doc.roundedRect(M+(o.x||0),y-4,Math.max(4,200*p/100),7,3,3,'F')}y+=16};
-    const A=analysis(),now=new Date();
+    const A=analysis(),now=new Date(),ATT=[];
     doc.setFillColor(255,228,238);doc.rect(0,0,W,96,'F');line('Finals study report',{s:22,b:true,g:4});line('Made '+now.toLocaleString('en-GB',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}),{c:[160,112,138]});y=118;
     let t=0,d=0,TT=0,DD=0;C.forEach(c=>{const p=prog(c.id);t+=p.t;d+=p.d;TT+=p.T;DD+=p.D});
     line('Summary',{s:15,b:true,g:6});
@@ -522,14 +522,20 @@ $('pdf').onclick=async()=>{
     for(const k of dayKeys){const ses=getDay(k);if(!ses.length)continue;const dt=pd(k+' 00:00');let tt=0,td=0;ses.forEach(x=>x.tasks.forEach(q=>{tt++;const tp=q.ref&&topicById(x.c,q.ref);if(tp?tp.d:q.d)td++}));
       line(`${fd(dt,{weekday:'long',day:'numeric',month:'long'})}${S.days[k]?'':' (suggested)'} - ${td} of ${tt} tasks done, ${hm(mins(l=>l.day===k))} studied`,{s:11,b:true});
       for(const [i,x] of ses.entries()){const c=C.find(z=>z.id===x.c);const sm=mins(l=>l.sid===x.id);line(`Session ${i+1}: ${c?c.sh:''}, planned ${hm(x.len)}${sm?', studied '+hm(sm):''}${x.goal?' - Goal: '+x.goal:''}`,{x:10});x.tasks.forEach(q=>{const tp=q.ref&&topicById(x.c,q.ref);line(`[${(tp?tp.d:q.d)?'x':' '}] ${tp?tp.t:q.t}`,{x:24})});
-        if(x.files&&x.files.length){line('Uploaded: '+x.files.map(f=>f.name).join(', '),{x:24,c:[160,112,138]});for(const f of x.files){if(!/^image/.test(f.type))continue;const o=await fget(f.id);if(!o)continue;try{const du=await new Promise(ok=>{const rd=new FileReader();rd.onload=()=>ok(rd.result);rd.readAsDataURL(o.blob)});const im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=du});const w=160,h=Math.min(220,w*im.height/im.width);need(h+8);doc.addImage(du,/png/.test(o.type)?'PNG':'JPEG',M+24,y,w,h);y+=h+8}catch(e){}}}}y+=4}
+        if(x.files&&x.files.length){line('Uploaded: '+x.files.map(f=>f.name+(/pdf/.test(f.type)?' (full pages attached at the end)':'')).join(', '),{x:24,c:[160,112,138]});x.files.filter(f=>/pdf/.test(f.type)).forEach(f=>ATT.push({f,day:dt,ses:i+1,c:c?c.sh:''}));for(const f of x.files){if(!/^image/.test(f.type))continue;const o=await fget(f.id);if(!o)continue;try{const du=await new Promise(ok=>{const rd=new FileReader();rd.onload=()=>ok(rd.result);rd.readAsDataURL(o.blob)});const im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=du});const w=160,h=Math.min(220,w*im.height/im.width);need(h+8);doc.addImage(du,/png/.test(o.type)?'PNG':'JPEG',M+24,y,w,h);y+=h+8}catch(e){}}}}y+=4}
     line('Study log',{s:15,b:true,g:6});
     const logDays=[...new Set([...S.log.map(x=>x.day),...S.prog.map(x=>x.day)])].sort();
     if(!logDays.length)line('Nothing logged yet.');
     logDays.forEach(k=>{const f=mins(x=>x.day===k),v=S.prog.filter(x=>x.day===k).reduce((a,x)=>a+Math.max(0,x.m),0),n=S.prog.filter(x=>x.day===k).reduce((a,x)=>a+x.n,0),byC=C.map(c=>[c.sh,mins(x=>x.day===k&&x.c===c.id)]).filter(z=>z[1]);
       line(`${fd(pd(k+' 00:00'))}: studied ${hm(f)}, video watched ${hm(v)}, ${n} items finished${byC.length?' ('+byC.map(z=>z[0]+' '+hm(z[1])).join(', ')+')':''}`)});
-    const name='finals-report-'+key(now)+'.pdf',blob=doc.output('blob'),file=new File([blob],name,{type:'application/pdf'});
-    if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'Finals study report'})}catch(e){if(e.name!=='AbortError')doc.save(name)}}else doc.save(name);
+    const at=[];ATT.forEach((a,n)=>{doc.addPage();y=M;line('Uploaded material '+(n+1)+' of '+ATT.length,{s:12,b:true,c:[224,90,138]});line(a.f.name,{s:18,b:true,g:6});line(`${a.c}, Session ${a.ses}, ${fd(a.day,{weekday:'long',day:'numeric',month:'long'})}`);line('The pages of this file follow.',{c:[160,112,138]});at.push({id:a.f.id,page:doc.getNumberOfPages()})});
+    let blob=doc.output('blob');
+    if(at.length){b.textContent='Adding your files…';if(!window.PDFLib)await loadJs('pdf-lib.min.js');const out=await PDFLib.PDFDocument.load(await blob.arrayBuffer());
+      for(const a of [...at].reverse()){const o=await fget(a.id);if(!o)continue;try{const src=await PDFLib.PDFDocument.load(await o.blob.arrayBuffer(),{ignoreEncryption:true}),pg=await out.copyPages(src,src.getPageIndices());pg.forEach((q,k)=>out.insertPage(a.page+k,q))}catch(e){console.error(e)}}
+      blob=new Blob([await out.save()],{type:'application/pdf'})}
+    const name='finals-report-'+key(now)+'.pdf',file=new File([blob],name,{type:'application/pdf'});
+    const dlb=()=>{const u=URL.createObjectURL(blob),l=document.createElement('a');l.href=u;l.download=name;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)};
+    if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'Finals study report'})}catch(e){if(e.name!=='AbortError')dlb()}}else dlb();
   }catch(e){console.error(e);toast('Could not make the PDF. Check your internet and try again.')}
   b.disabled=false;b.textContent='⬇ Download PDF report'};
 
@@ -560,7 +566,7 @@ function route(){
 }
 addEventListener('hashchange',route);route();
 addEventListener('visibilitychange',()=>{if(!document.hidden&&!location.hash.startsWith('#c-'))route()});
-const APPV=19;
+const APPV=20;
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})});setInterval(()=>reg.update().catch(()=>{}),15*60e3)}).catch(()=>{});
   let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl||!navigator.serviceWorker.controller)return;rl=true;save();location.reload()})}
 $('upd').onclick=async()=>{const b=$('upd');b.textContent='Checking…';try{const r=await navigator.serviceWorker?.getRegistration();if(r)await r.update();if(window.caches){const k=await caches.keys();await Promise.all(k.map(x=>caches.delete(x)))}}catch(e){}save();location.reload()};
