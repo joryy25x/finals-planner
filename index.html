@@ -205,7 +205,7 @@ dialog label{display:grid;gap:4px;font-weight:700}
   <header><div class="w"><div class="hi">Study analyzer</div><h1 class="big">Insights</h1><div id="verdict"></div></div></header>
   <div class="w">
     <div class="box"><h2 style="margin:0 0 4px">Each course</h2><p class="note" style="margin:0 0 10px">Time you still need, compared with the time your plan gives each course before its exam.</p><div id="crs"></div></div>
-    <div class="box"><h2 style="margin:0 0 4px">Last 7 days</h2><p class="note" style="margin:0 0 10px">Focus timer time and video time you marked as watched, against your daily goal.</p><div id="wk"></div></div>
+    <div class="box"><h2 style="margin:0 0 4px">Last 7 days</h2><p class="note" style="margin:0 0 10px">Study time each day: the time you logged or timed, or the video time you watched if that's more. Undone + taps don't count.</p><div id="wk"></div></div>
     <div class="box"><h2 style="margin:0 0 6px">How to fix it</h2><ul id="tips" style="margin:0;padding-left:20px"></ul></div>
     <div class="row" style="margin:18px 0"><button class="p" id="pdf">⬇ Download PDF report</button></div>
     <p class="note" style="text-align:center;margin-top:-6px">The report has every course, your sessions for each day with their tasks, your study log and your notes.</p>
@@ -477,7 +477,7 @@ function analysis(){
   const rows=C.map(c=>{const d=exD(c),past=!d||d<now,need=remMin(c.id),av=avail[c.id]||0,days=d?Math.max(1,dd(now,d)):0,p=prog(c.id),V=vt(cs(c.id).topics);
     const ratio=av?need/av:9,st=past?'done':ratio<=0.85?'ok':ratio<=1.05?'mid':'bad',extra=past?0:Math.max(0,Math.round((need-av)/days));
     return{c,d,past,need,av,days,p,V,st,extra}});
-  const k7=[...Array(7)].map((_,i)=>{const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()-6+i),k=key(d);return{d,k,f:mins(x=>x.day===k),v:S.prog.filter(x=>x.day===k).reduce((a,x)=>a+Math.max(0,x.m),0),n:S.prog.filter(x=>x.day===k).reduce((a,x)=>a+x.n,0)}});
+  const k7=[...Array(7)].map((_,i)=>{const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()-6+i),k=key(d);return{d,k,f:mins(x=>x.day===k),v:Math.max(0,S.prog.filter(x=>x.day===k).reduce((a,x)=>a+x.m,0)),n:S.prog.filter(x=>x.day===k).reduce((a,x)=>a+x.n,0)}});
   k7.forEach(x=>x.t=Math.max(x.f,x.v));
   const all=[...S.log.map(x=>x.day),...S.prog.map(x=>x.day)].sort(),first=all[0],win=k7.slice(-3).filter(x=>first&&x.k>=first),avg=win.length?Math.round(win.reduce((a,x)=>a+x.t,0)/win.length):0;
   const totNeed=rows.filter(r=>!r.past).reduce((a,r)=>a+r.need,0),lastE=ups.length?exD(ups[ups.length-1]):null,daysAll=lastE?Math.max(1,dd(now,lastE)):1,perDay=Math.round(totNeed/daysAll);
@@ -529,7 +529,7 @@ $('pdf').onclick=async()=>{
     line('Study log',{s:15,b:true,g:6});
     const logDays=[...new Set([...S.log.map(x=>x.day),...S.prog.map(x=>x.day)])].sort();
     if(!logDays.length)line('Nothing logged yet.');
-    logDays.forEach(k=>{const f=mins(x=>x.day===k),v=S.prog.filter(x=>x.day===k).reduce((a,x)=>a+Math.max(0,x.m),0),n=S.prog.filter(x=>x.day===k).reduce((a,x)=>a+x.n,0),byC=C.map(c=>[c.sh,mins(x=>x.day===k&&x.c===c.id)]).filter(z=>z[1]);
+    logDays.forEach(k=>{const f=mins(x=>x.day===k),v=Math.max(0,S.prog.filter(x=>x.day===k).reduce((a,x)=>a+x.m,0)),n=S.prog.filter(x=>x.day===k).reduce((a,x)=>a+x.n,0),byC=C.map(c=>[c.sh,mins(x=>x.day===k&&x.c===c.id)]).filter(z=>z[1]);
       line(`${fd(pd(k+' 00:00'))}: studied ${hm(f)}, video watched ${hm(v)}, ${n} items finished${byC.length?' ('+byC.map(z=>z[0]+' '+hm(z[1])).join(', ')+')':''}`)});
     const at=[];ATT.forEach((a,n)=>{doc.addPage();y=M;line('Uploaded material '+(n+1)+' of '+ATT.length,{s:12,b:true,c:[224,90,138]});line(a.f.name,{s:18,b:true,g:6});line(`${a.c}, Session ${a.ses}, ${fd(a.day,{weekday:'long',day:'numeric',month:'long'})}`);line('The pages of this file follow.',{c:[160,112,138]});at.push({id:a.f.id,page:doc.getNumberOfPages()})});
     let blob=doc.output('blob');
@@ -569,7 +569,7 @@ function route(){
 }
 addEventListener('hashchange',route);route();
 addEventListener('visibilitychange',()=>{if(!document.hidden&&!location.hash.startsWith('#c-'))route()});
-const APPV=21;
+const APPV=22;
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})});setInterval(()=>reg.update().catch(()=>{}),15*60e3)}).catch(()=>{});
   let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl||!navigator.serviceWorker.controller)return;rl=true;save();location.reload()})}
 $('upd').onclick=async()=>{const b=$('upd');b.textContent='Checking…';try{const r=await navigator.serviceWorker?.getRegistration();if(r)await r.update();if(window.caches){const k=await caches.keys();await Promise.all(k.map(x=>caches.delete(x)))}}catch(e){}save();location.reload()};
