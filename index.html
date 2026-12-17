@@ -413,7 +413,7 @@ const urls={};const furl=async id=>{if(urls[id])return urls[id];const o=await fg
 function thumbs(){document.querySelectorAll('img[data-fid]').forEach(async im=>{const u=await furl(im.dataset.fid);if(u)im.src=u})}
 function sessList(){
   const k=selDay,ses=getDay(k),exT=C.filter(c=>exD(c)&&key(exD(c))===k);
-  let tt=0,td=0,pm=0;ses.forEach(x=>{pm+=x.len;x.tasks.forEach(t=>{tt++;const tp=t.ref&&topicById(x.c,t.ref);if(tp?tp.d:t.d)td++})});
+  let tt=0,td=0,pm=0;ses.forEach(x=>{pm+=x.len;x.tasks.forEach(t=>{tt++;const tp=t.ref&&topicById(x.c,t.ref);if(t.d)td++})});
   const pp=tt?Math.round(td/tt*100):0,dd=pd(k+' 00:00');
   $('dsum').innerHTML=`<div class="dsum"><div class="sh"><h2 style="font-size:19px">${esc(fd(dd,{weekday:'long',day:'numeric',month:'long'}))}</h2><span class="k">${pp}%</span></div><div class="note">${exT.length?'🎓 Exam: '+esc(exT.map(c=>c.sh+' at '+ft(exD(c))).join(', '))+' · ':''}${ses.length} session${ses.length===1?'':'s'} · ${hm(pm)} planned · ${hm(mins(l=>l.day===k))} studied · ${td} of ${tt} tasks done${S.days[k]?'':' · suggested'}</div><div class="mini" style="margin-top:8px"><div style="width:${pp}%"></div></div></div>`;
   const lens=[60,90,120,150,180];
@@ -421,7 +421,7 @@ function sessList(){
     return `<div class="box ses" data-sid="${x.id}" style="border-left:8px solid ${c.col}"><div class="sh"><h2>Session ${i+1}</h2><span class="k">${hm(x.len)}</span></div>
     <div class="row" style="margin-top:8px"><select data-f="c" aria-label="Course">${C.map(y=>`<option value="${y.id}" ${y.id===x.c?'selected':''}>${esc(y.sh)}</option>`).join('')}</select><label class="mins"><input type="number" data-f="len" value="${x.len}" min="5" max="600" step="5" inputmode="numeric" aria-label="Session minutes"><span>min</span></label></div>
     <input class="goal" data-f="goal" value="${esc(x.goal||'')}" placeholder="🎯 Goal for this session" aria-label="Goal">
-    <ul class="tp">${x.tasks.length?x.tasks.map(t=>{const tp=t.ref&&topicById(x.c,t.ref),dn=tp?tp.d:t.d,lbl=tp?tp.t:t.t,lf=tp&&tp.dur&&!tp.d?' · '+hm(itemLeft(tp))+' left':'';return `<li class="${dn?'d':''}"><label><input type="checkbox" data-st="${t.id}" ${dn?'checked':''}><span>${esc(lbl)}<small class="note">${lf}</small></span></label><button class="g" data-sr="${t.id}" aria-label="Remove task">✕</button></li>`}).join(''):'<li class="empty">No tasks yet. Pick from the checklist below or write your own.</li>'}</ul>
+    <ul class="tp">${x.tasks.length?x.tasks.map(t=>{const tp=t.ref&&topicById(x.c,t.ref),dn=!!t.d,lbl=tp?tp.t:t.t,lf=tp&&tp.dur&&!tp.d?' · '+hm(itemLeft(tp))+' left':'';return `<li class="${dn?'d':''}"><label><input type="checkbox" data-st="${t.id}" ${dn?'checked':''}><span>${esc(lbl)}<small class="note">${lf}</small></span></label><button class="g" data-sr="${t.id}" aria-label="Remove task">✕</button></li>`}).join(''):'<li class="empty">No tasks yet. Pick from the checklist below or write your own. Ticking a task here only marks it done for this session; your course progress changes by the minutes you log.</li>'}</ul>
     <div class="sadd"><select data-sa aria-label="Add from checklist"><option value="">+ From ${esc(c.sh)} checklist…</option>${opts.map(t=>`<option value="${t.id}">${esc(t.t)}</option>`).join('')}</select><input data-sw placeholder="Or write your own task" aria-label="Your own task" autocomplete="off"><button data-sb>Add</button></div>
     ${(()=>{const sm=mins(l=>l.sid===x.id),rest=Math.max(0,x.len-sm);return `<div class="logr"><span>⏱ Studied: <b>${hm(sm)}</b>${sm?` <button class="g" data-lu style="min-height:30px;font-size:13px">Undo last</button>`:''}</span><label class="mins"><input type="number" data-lm min="1" max="600" inputmode="numeric" value="${rest||''}" placeholder="0" aria-label="Minutes studied"><span>min</span></label><button class="p" data-lb>✓ I studied this, log it</button></div>`})()}
     <div class="files">${(x.files||[]).map(f=>`<button class="f" data-fo="${f.id}" aria-label="Open ${esc(f.name)}">${/^image/.test(f.type)?`<img data-fid="${f.id}" alt="">`:esc(f.name.slice(0,24))}<span class="x" data-fx="${f.id}" role="button" aria-label="Remove file">✕</span></button>`).join('')}</div>
@@ -437,7 +437,7 @@ $('sess').addEventListener('change',e=>{const t=e.target,x=sesOf(t);if(!x)return
   if(t.dataset.f==='c'){x.c=t.value;x.tasks=x.tasks.filter(z=>!z.ref);x.goal=''}
   else if(t.dataset.f==='len'){const v=Math.round(+t.value);if(!(v>=5&&v<=600)){t.value=x.len;return}x.len=v}
   else if(t.dataset.f==='goal'){x.goal=t.value.slice(0,160);save();return}
-  else if(t.dataset.st){const z=x.tasks.find(q=>q.id===t.dataset.st);if(!z)return;const tp=z.ref&&topicById(x.c,z.ref);if(tp){const b4=itemLeft(tp),w4=tp.d;tp.d=t.checked;if(tp.vids)tp.w=t.checked?tp.vids:Math.min(tp.w||0,tp.vids-1);track(x.c,tp,b4,w4)}else z.d=t.checked;if(t.checked)toast('Nice! ✓')}
+  else if(t.dataset.st){const z=x.tasks.find(q=>q.id===t.dataset.st);if(!z)return;z.d=t.checked;if(t.checked)toast('Nice! ✓')}
   else if(t.dataset.sa!==undefined&&t.value){const tp=topicById(x.c,t.value);if(tp)x.tasks.push({id:uid(),ref:tp.id,t:tp.t,d:false})}
   else return;
   save();const y=scrollY;sessList();scrollTo(0,y)});
@@ -549,9 +549,9 @@ $('pdf').onclick=async()=>{
       const nt=cs(r.c.id).note;if(nt){line('Notes:',{b:true,x:10});line(nt,{x:20})}y+=8}
     line('Study sessions',{s:15,b:true,g:6});
     const dayKeys=[...new Set([...Object.keys(S.days),...dayList().map(key)])].sort();
-    for(const k of dayKeys){const ses=getDay(k);if(!ses.length)continue;const dt=pd(k+' 00:00');let tt=0,td=0;ses.forEach(x=>x.tasks.forEach(q=>{tt++;const tp=q.ref&&topicById(x.c,q.ref);if(tp?tp.d:q.d)td++}));
+    for(const k of dayKeys){const ses=getDay(k);if(!ses.length)continue;const dt=pd(k+' 00:00');let tt=0,td=0;ses.forEach(x=>x.tasks.forEach(q=>{tt++;const tp=q.ref&&topicById(x.c,q.ref);if(q.d)td++}));
       line(`${fd(dt,{weekday:'long',day:'numeric',month:'long'})}${S.days[k]?'':' (suggested)'} - ${td} of ${tt} tasks done, ${hm(mins(l=>l.day===k))} studied`,{s:11,b:true});
-      for(const [i,x] of ses.entries()){const c=C.find(z=>z.id===x.c);const sm=mins(l=>l.sid===x.id);line(`Session ${i+1}: ${c?c.sh:''}, planned ${hm(x.len)}${sm?', studied '+hm(sm):''}${x.goal?' - Goal: '+x.goal:''}`,{x:10});x.tasks.forEach(q=>{const tp=q.ref&&topicById(x.c,q.ref);line(`[${(tp?tp.d:q.d)?'x':' '}] ${tp?tp.t:q.t}`,{x:24})});
+      for(const [i,x] of ses.entries()){const c=C.find(z=>z.id===x.c);const sm=mins(l=>l.sid===x.id);line(`Session ${i+1}: ${c?c.sh:''}, planned ${hm(x.len)}${sm?', studied '+hm(sm):''}${x.goal?' - Goal: '+x.goal:''}`,{x:10});x.tasks.forEach(q=>{const tp=q.ref&&topicById(x.c,q.ref);line(`[${q.d?'x':' '}] ${tp?tp.t:q.t}${tp&&tp.dur?' (course: '+(tp.d?'finished':hm(itemLeft(tp))+' left')+')':''}`,{x:24})});
         if(x.files&&x.files.length){line('Uploaded: '+x.files.map(f=>f.name+(/pdf/.test(f.type)?' (full pages attached at the end)':'')).join(', '),{x:24,c:[160,112,138]});x.files.filter(f=>/pdf/.test(f.type)).forEach(f=>ATT.push({f,day:dt,ses:i+1,c:c?c.sh:''}));for(const f of x.files){if(!/^image/.test(f.type))continue;const o=await fget(f.id);if(!o)continue;try{const du=await new Promise(ok=>{const rd=new FileReader();rd.onload=()=>ok(rd.result);rd.readAsDataURL(o.blob)});const im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=du});const w=160,h=Math.min(220,w*im.height/im.width);need(h+8);doc.addImage(du,/png/.test(o.type)?'PNG':'JPEG',M+24,y,w,h);y+=h+8}catch(e){}}}}y+=4}
     if(ATT.length){b.textContent='Adding your files…';if(!window.pdfjsLib){await loadJs('pdf.min.js');pdfjsLib.GlobalWorkerOptions.workerSrc='pdf.worker.min.js'}
       for(const [n,a] of ATT.entries()){doc.addPage();y=M;line('Uploaded material '+(n+1)+' of '+ATT.length,{s:12,b:true,c:[224,90,138]});line(a.f.name,{s:18,b:true,g:6});line(`${a.c}, Session ${a.ses}, ${fd(a.day,{weekday:'long',day:'numeric',month:'long'})}`);
@@ -594,7 +594,7 @@ function route(){
 }
 addEventListener('hashchange',route);route();
 addEventListener('visibilitychange',()=>{if(!document.hidden&&!location.hash.startsWith('#c-'))route()});
-const APPV=24;
+const APPV=25;
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})});setInterval(()=>reg.update().catch(()=>{}),15*60e3)}).catch(()=>{});
   let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl||!navigator.serviceWorker.controller)return;rl=true;save();location.reload()})}
 $('upd').onclick=async()=>{const b=$('upd');b.textContent='Checking…';try{const r=await navigator.serviceWorker?.getRegistration();if(r)await r.update();if(window.caches){const k=await caches.keys();await Promise.all(k.map(x=>caches.delete(x)))}}catch(e){}save();location.reload()};
