@@ -86,6 +86,7 @@ textarea{width:100%;min-height:160px;border:2px solid var(--line);border-radius:
 .im .mini{flex:1 1 80px;margin:0}
 ul.tp li{flex-wrap:wrap}
 .add .o{flex:0 1 92px}
+a.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;background:var(--soft);color:var(--ink);font-weight:700;text-decoration:none}a.btn.p{background:var(--deep);color:#fff}
 .sv{font-size:13px;color:var(--mute);font-weight:700;height:20px;margin-top:6px}
 .empty{color:var(--mute);font-size:15px;padding:6px 0}
 .tabs{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:2px solid var(--soft);display:flex;justify-content:space-around;padding:6px 0 calc(6px + env(safe-area-inset-bottom));z-index:5}
@@ -126,6 +127,11 @@ dialog label{display:grid;gap:4px;font-weight:700}
       <div><b style="font-family:Fredoka;font-size:19px">Overall progress</b><div class="note" id="ovt"></div></div></div>
     <h2>Your exams</h2>
     <div id="list"></div>
+    <div class="box" style="margin-bottom:20px"><h2 style="margin:0 0 6px">🔔 Reminders</h2>
+      <p class="note" style="margin:0 0 12px">Tap each button once and choose <b>Add All</b>. Your phone's calendar then reminds you, even when the app is closed.</p>
+      <div class="row" style="justify-content:start"><a class="btn p" href="final-exams.ics">Exam alerts</a><a class="btn" href="study-reminders.ics">Daily study reminders</a></div>
+      <p class="note" style="margin:12px 0 0">Exam alerts ring the day before and 3 hours before each exam. Daily reminders come at 10:00 with that day's plan, and at 21:00 to tick off what you finished.</p>
+    </div>
   </div>
 </main>
 
@@ -330,6 +336,7 @@ $('hpd').onchange=e=>{const v=+e.target.value;if(v>=1&&v<=14){S.hpd=v;save();pla
 $('hpt').onchange=e=>{const v=+e.target.value;if(v>=.5&&v<=8){S.hpt=v;save();planV()}};
 $('ics').onclick=()=>{location.href='final-exams.ics'};
 
+window.finalsPlan=()=>plan().map(x=>({day:key(x.d),ex:x.ex.map(c=>c.sh),al:Object.entries(x.al).map(([id,h])=>[C.find(c=>c.id===id).sh,h])}));
 // ---------- focus
 $('tc').innerHTML=C.map(c=>`<option value="${c.id}">${esc(c.sh)}</option>`).join('');
 {const n=upcoming()[0];if(n)$('tc').value=n.id}
