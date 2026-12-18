@@ -113,6 +113,8 @@ a.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;bord
 .files .f img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.files .x{position:absolute;top:2px;right:2px;width:24px;height:24px;min-height:0;padding:0;border-radius:50%;background:rgb(91 42 69/.75);color:#fff;font-size:12px;z-index:1}
 .up{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border-radius:999px;border:2px dashed var(--pink);color:var(--deep);font-weight:800;cursor:pointer;margin-top:10px}.up input{display:none}
 .viewer{position:fixed;inset:0;background:rgb(40 12 28/.92);z-index:20;display:none;flex-direction:column;align-items:center;justify-content:center;padding:calc(16px + env(safe-area-inset-top)) 12px calc(16px + env(safe-area-inset-bottom))}.viewer.on{display:flex}.viewer img,.viewer iframe{max-width:100%;max-height:80vh;border-radius:12px;background:#fff}.viewer iframe{width:100%;height:80vh;border:0}.viewer .row{margin-top:12px}
+.sync-on{color:#1f7a52;font-weight:800}.sync-err{color:#c0244f;font-weight:800}
+#syncui label{display:grid;gap:4px;font-weight:700;margin:8px 0}
 .sv{font-size:13px;color:var(--mute);font-weight:700;height:20px;margin-top:6px}
 .empty{color:var(--mute);font-size:15px;padding:6px 0}
 .tabs{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:2px solid var(--soft);display:flex;justify-content:space-around;padding:6px 0 calc(6px + env(safe-area-inset-bottom));z-index:5}
@@ -158,6 +160,7 @@ dialog label{display:grid;gap:4px;font-weight:700}
       <div class="row" style="justify-content:start"><a class="btn p" href="final-exams.ics">Exam alerts</a><a class="btn" href="study-reminders.ics">Daily study reminders</a></div>
       <p class="note" style="margin:12px 0 0">Exam alerts ring the day before and 3 hours before each exam. Daily reminders come at 10:00 with that day's plan, and at 21:00 to tick off what you finished.</p>
     </div>
+    <div class="box" style="margin-bottom:20px" id="syncbox"><h2 style="margin:0 0 6px">☁️ Sync my devices</h2><div id="syncui"></div></div>
     <p class="note" style="text-align:center;margin:4px 0 18px"><span id="ver"></span> · <button class="g" id="upd" style="min-height:36px;text-decoration:underline">Check for updates</button></p>
   </div>
 </main>
@@ -269,8 +272,8 @@ circ:[['circ-c15','Chapter 15',34,0,'new'],['circ-c16a','Chapter 16, part one',1
 S.seeded=S.seeded||{};
 for(const [cid,items] of Object.entries(SEED)){if(S.seeded[cid])continue;S.c[cid]=S.c[cid]||{topics:[]};const tp=S.c[cid].topics;
   items.forEach(([id,t,dur,vids,sec])=>{if(!tp.some(x=>x.id===id))tp.push(dur&&!vids?{id,t,d:false,s:sec,dur,vids:Math.ceil(dur/10),u:'min',w:0}:{id,t,d:false,s:sec,dur,vids,w:0})});S.seeded[cid]=1}
-const save=()=>{try{localStorage.setItem(LK,JSON.stringify(S));return true}catch(e){return false}};
-save();
+const save=q=>{if(!q)S.upd=Date.now();try{localStorage.setItem(LK,JSON.stringify(S));if(!q&&window.syncPush)syncPush();return true}catch(e){return false}};
+save(true);
 const cs=id=>S.c[id]||(S.c[id]={topics:[]});
 const pd=s=>{if(!s)return null;const m=s.match(/(\d+)-(\d+)-(\d+)[ T](\d+):(\d+)/);return m?new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5]):null};
 const exD=c=>{const o=cs(c.id);return pd(o.ex!==undefined?o.ex:c.ex)};
@@ -406,7 +409,9 @@ function sessV(){
 }
 const FDB=(()=>{let p;return()=>p||(p=new Promise((ok,no)=>{const q=indexedDB.open('finals-files',1);q.onupgradeneeded=()=>q.result.createObjectStore('files',{keyPath:'id'});q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}))})();
 const fput=async o=>{const d=await FDB();return new Promise((ok,no)=>{const t=d.transaction('files','readwrite');t.objectStore('files').put(o);t.oncomplete=ok;t.onerror=()=>no(t.error)})};
-const fget=async id=>{const d=await FDB();return new Promise(ok=>{const q=d.transaction('files').objectStore('files').get(id);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)})};
+const fgetL=async id=>{const d=await FDB();return new Promise(ok=>{const q=d.transaction('files').objectStore('files').get(id);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)})};
+const fmeta=id=>{for(const ses of Object.values(S.days||{}))for(const x of ses)for(const f of (x.files||[]))if(f.id===id)return f;return null};
+const fget=async id=>{const o=await fgetL(id);if(o)return o;const m=fmeta(id),b=await remoteFile(id,m&&m.type);if(!b)return null;const rec={id,name:m?m.name:'file',type:m?m.type:b.type,blob:b,at:Date.now()};try{await fput(rec)}catch(e){}return rec};
 const fdel=async id=>{const d=await FDB();d.transaction('files','readwrite').objectStore('files').delete(id)};
 const shrink=f=>new Promise(ok=>{if(!/^image\//.test(f.type)||/gif/.test(f.type)){ok(f);return}const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>ok(b||f),'image/jpeg',.82)};im.onerror=()=>{URL.revokeObjectURL(u);ok(f)};im.src=u});
 const urls={};const furl=async id=>{if(urls[id])return urls[id];const o=await fget(id);if(!o)return null;return urls[id]=URL.createObjectURL(o.blob)};
@@ -433,7 +438,7 @@ $('chips').addEventListener('click',e=>{const b=e.target.closest('[data-day]');i
 const sesOf=el=>{const box=el.closest('[data-sid]');if(!box)return null;const arr=own(selDay);return arr.find(x=>x.id===box.dataset.sid)};
 $('sess').addEventListener('change',e=>{const t=e.target,x=sesOf(t);if(!x)return;
   if(t.dataset.fu!==undefined){const fs=[...t.files];if(!fs.length)return;const sid=x.id,day=selDay;toast('Saving '+fs.length+' file'+(fs.length>1?'s':'')+'…');
-    (async()=>{let ok=0;for(const f of fs){try{const b=await shrink(f),id=uid(),name=f.name||'file';await fput({id,sid,day,name,type:b.type||f.type,blob:b,at:Date.now()});const s2=own(day).find(z=>z.id===sid);if(s2){(s2.files=s2.files||[]).push({id,name,type:b.type||f.type})}ok++}catch(e){}}save();const y=scrollY;sessList();scrollTo(0,y);toast(ok?'Saved '+ok+' file'+(ok>1?'s':'')+' ✓':'Could not save the file')})();return}
+    (async()=>{let ok=0;for(const f of fs){try{const b=await shrink(f),id=uid(),name=f.name||'file';await fput({id,sid,day,name,type:b.type||f.type,blob:b,at:Date.now()});const s2=own(day).find(z=>z.id===sid);if(s2){(s2.files=s2.files||[]).push({id,name,type:b.type||f.type})}ok++}catch(e){}}save();syncAllFiles();const y=scrollY;sessList();scrollTo(0,y);toast(ok?'Saved '+ok+' file'+(ok>1?'s':'')+' ✓':'Could not save the file')})();return}
   if(t.dataset.f==='c'){x.c=t.value;x.tasks=x.tasks.filter(z=>!z.ref);x.goal=''}
   else if(t.dataset.f==='len'){const v=Math.round(+t.value);if(!(v>=5&&v<=600)){t.value=x.len;return}x.len=v}
   else if(t.dataset.f==='goal'){x.goal=t.value.slice(0,160);save();return}
@@ -582,6 +587,36 @@ function hist(){const rows=C.map(c=>({c,m:mins(x=>x.c===c.id)})),mx=Math.max(60,
   $('hist').innerHTML=`<div class="note" style="margin-bottom:8px">Today: ${fh(today)} of your ${S.hpd}h goal</div>`+rows.map(r=>`<div class="hr"><span>${esc(r.c.sh)}</span><div><div class="b" style="width:${r.m/mx*100}%;background:${r.c.col}"></div></div><span>${fh(r.m)}</span></div>`).join('')}
 setInterval(()=>{tick();if(T.run){T.left=Math.max(0,Math.round((T.end-Date.now())/1e3));$('clk').textContent=fmt(T.left);$('tbr').style.width=(1-T.left/T.len)*100+'%';if(!T.left){beep();logT()}}},1000);
 
+// ---------- sync (private GitHub repo)
+const SK='finals-sync';let SY=null;try{SY=JSON.parse(localStorage.getItem(SK)||'null')}catch(e){}
+let ssha=null,sbusy=false,spend=false,sT=null,slast=0,serr='';
+const b64e=str=>{const u=new TextEncoder().encode(str);let b='';for(let i=0;i<u.length;i+=0x8000)b+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(b)};
+const b64d=b64=>new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\s/g,'')),c=>c.charCodeAt(0)));
+const gh=(path,o={})=>fetch('https://api.github.com/repos/'+SY.repo+'/contents/'+path,{...o,cache:'no-store',headers:{Accept:o.raw?'application/vnd.github.raw':'application/vnd.github+json',Authorization:'Bearer '+SY.token,'X-GitHub-Api-Version':'2022-11-28',...(o.body?{'Content-Type':'application/json'}:{})}});
+async function remoteState(){const r=await gh('state.json');if(r.status===404){ssha=null;return null}if(!r.ok)throw new Error('GitHub said '+r.status);const j=await r.json();ssha=j.sha;let txt;if(j.content&&j.encoding==='base64')txt=b64d(j.content);else{const r2=await gh('state.json',{raw:1});txt=await r2.text()}return JSON.parse(txt)}
+async function putState(){const body={message:'Sync '+new Date().toISOString(),content:b64e(JSON.stringify(S))};if(ssha)body.sha=ssha;const r=await gh('state.json',{method:'PUT',body:JSON.stringify(body)});if(r.status===409||r.status===422){const rem=await remoteState();if(rem&&(rem.upd||0)>(S.upd||0)){adopt(rem);return}const r2=await gh('state.json',{method:'PUT',body:JSON.stringify({...body,sha:ssha})});if(!r2.ok)throw new Error('GitHub said '+r2.status);ssha=(await r2.json()).content.sha;return}if(!r.ok)throw new Error('GitHub said '+r.status);ssha=(await r.json()).content.sha}
+function adopt(rem){S=Object.assign(fresh(),rem);try{localStorage.setItem(LK,JSON.stringify(S))}catch(e){}SUG=null;const y=scrollY;route();scrollTo(0,y);toast('Updated from your other device ☁️')}
+async function syncPull(){if(!SY||sbusy)return;sbusy=true;try{const rem=await remoteState();if(rem&&(rem.upd||0)>(S.upd||0)&&document.activeElement?.tagName!=='TEXTAREA'&&document.activeElement?.tagName!=='INPUT')adopt(rem);slast=Date.now();serr=''}catch(e){serr=e.message}sbusy=false;syncUI();if(!serr)syncAllFiles()}
+window.syncPush=()=>{if(!SY)return;clearTimeout(sT);sT=setTimeout(async()=>{if(sbusy){spend=true;return}sbusy=true;try{if(!ssha)await remoteState();await putState();slast=Date.now();serr=''}catch(e){serr=e.message}sbusy=false;syncUI();if(spend){spend=false;syncPush()}},1500)};
+async function syncFile(id,blob){if(!SY)return false;try{const buf=new Uint8Array(await blob.arrayBuffer());let b='';for(let i=0;i<buf.length;i+=0x8000)b+=String.fromCharCode.apply(null,buf.subarray(i,i+0x8000));const r=await gh('files/'+id,{method:'PUT',body:JSON.stringify({message:'Upload file',content:btoa(b)})});if(!r.ok&&r.status!==422)throw 0;const m=fmeta(id);if(m&&!m.up){m.up=1;save(true)}return true}catch(e){return false}}
+async function syncAllFiles(){if(!SY)return;let ch=false;for(const ses of Object.values(S.days||{}))for(const x of ses)for(const f of (x.files||[])){if(f.up)continue;const o=await fgetL(f.id);if(!o)continue;if(await syncFile(f.id,o.blob)){f.up=1;ch=true}}if(ch)save()}
+async function remoteFile(id,type){if(!SY)return null;try{const r=await gh('files/'+id,{raw:1});if(!r.ok)return null;return new Blob([await r.arrayBuffer()],{type:type||''})}catch(e){return null}}
+function syncUI(){const el=$('syncui');if(!el)return;
+  if(SY){el.innerHTML=`<p style="margin:0"><span class="${serr?'sync-err':'sync-on'}">${serr?'⚠️ '+esc(serr):'✓ Sync is on'}</span> · <span class="note">${esc(SY.repo)}${slast?' · last synced '+new Date(slast).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit'}):''}</span></p><p class="note" style="margin:6px 0 10px">Everything you do here appears on your other devices within a minute, and when you reopen the app.</p><div class="row" style="justify-content:start"><button class="p" id="snow">Sync now</button><button class="g" id="soff">Turn off on this device</button></div>`;
+    $('snow').onclick=async()=>{await syncPull();if(!serr)syncPush();toast('Synced ✓')};$('soff').onclick=()=>{localStorage.removeItem(SK);SY=null;syncUI()};return}
+  el.innerHTML=`<p class="note" style="margin:0 0 4px">Keep your iPhone and laptop showing the same progress, sessions, notes, logs and uploaded files. Set this up once on each device.</p>
+  <label>Private repository<input id="srepo" value="joryy25x/finals-data" autocomplete="off" autocapitalize="off"></label>
+  <label>Access token<input id="stok" type="password" autocomplete="off" placeholder="github_pat_…"></label>
+  <div class="row" style="justify-content:start"><button class="p" id="son">Connect</button></div><div id="sask"></div>`;
+  $('son').onclick=async()=>{const repo=$('srepo').value.trim(),token=$('stok').value.trim();if(!/^[\w.-]+\/[\w.-]+$/.test(repo)||token.length<20){toast('Check the repository and token');return}
+    SY={repo,token};$('son').textContent='Connecting…';try{const rem=await remoteState();localStorage.setItem(SK,JSON.stringify(SY));
+      if(!rem){await putState();slast=Date.now();toast('Sync is on. This device\'s data is now in the cloud ☁️');syncUI();syncAllFiles();return}
+      $('sask').innerHTML=`<p style="font-weight:700;margin:12px 0 6px">The cloud already has data. Which do you want to keep?</p><div class="row" style="justify-content:start"><button class="p" id="suse">Use cloud data (recommended)</button><button id="skeep">Replace cloud with this device</button></div>`;
+      $('suse').onclick=()=>{adopt(rem);slast=Date.now();syncUI()};$('skeep').onclick=async()=>{S.upd=Date.now();await putState();slast=Date.now();toast('Cloud replaced with this device');syncUI();syncAllFiles()};
+    }catch(e){SY=null;$('son').textContent='Connect';toast(/40[13]/.test(e.message)?'Token not accepted. Check it can read and write this repository.':/404/.test(e.message)?'Repository not found for this token':'Could not connect: '+e.message)}};
+}
+syncUI();if(SY){syncPull()}
+addEventListener('visibilitychange',()=>{if(!document.hidden)syncPull()});setInterval(()=>{if(!document.hidden)syncPull()},45e3);
 // ---------- routing
 function go(h){location.hash=h}
 function route(){
@@ -594,7 +629,7 @@ function route(){
 }
 addEventListener('hashchange',route);route();
 addEventListener('visibilitychange',()=>{if(!document.hidden&&!location.hash.startsWith('#c-'))route()});
-const APPV=25;
+const APPV=27;
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})});setInterval(()=>reg.update().catch(()=>{}),15*60e3)}).catch(()=>{});
   let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl||!navigator.serviceWorker.controller)return;rl=true;save();location.reload()})}
 $('upd').onclick=async()=>{const b=$('upd');b.textContent='Checking…';try{const r=await navigator.serviceWorker?.getRegistration();if(r)await r.update();if(window.caches){const k=await caches.keys();await Promise.all(k.map(x=>caches.delete(x)))}}catch(e){}save();location.reload()};
