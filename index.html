@@ -281,13 +281,19 @@ const VSEED={
 'prob-c9':[['Introduction','9:25'],['9.1 Hypothesis Testing','1:33:53'],['9.2.0 Practice on Hypothesis Testing (Part 1)','1:00:19'],['9.2.1 Practice on Hypothesis Testing (Part 2)','19:57'],['9.3 Practice on Chapter 9','20:55']],
 'prob-fr':[['Introduction','7:00'],['Exam 1: Mock Exam 2','1:50:19'],['Exam 2: Past Exam 2','1:33:40'],['Exam 3: Fall 2022 2','1:23:58'],['Exam 4: Spring 2024','1:22:28']],
 'emb-c13':[['1. Introduction','2:06'],['2. Serial Communication','7:15'],['3. Parallel Communication','9:44'],['4. Transferring Data','7:08'],['5. Synchronous & Asynchronous Data Communication','8:28'],['6. Transmission Modes','13:38'],['7. Asynchronous Data Transfer Protocol','8:25'],['8. Example on Transmitting','9:08'],['9. Data Frame','13:37'],['10. Parity & Error Detection','10:49'],['11. Examples 1 & 2 on Parity','3:19'],['12. Connecting to PC','1:26'],['13. Baud Rate','1:47'],['14. Example 3','2:22'],['15. PQ','6:37']],
-'emb-c14':[['1. Inter Integrated Circuit','9:22'],['2. Notes on Inter Integrated Circuit','6:16'],['3. Inter Integrated Circuit Protocol (1)','16:52'],['4. Inter Integrated Circuit Protocol (2)','13:53'],['5. Sending Data to I2C Slave via Polling','14:44'],['6. Receiving Data from I2C Slave via Polling','12:28'],['7. I2C & Interrupts','4:11'],['8. SPI','9:21'],['9. Data Exchange in SPI','6:33']]};
-const psec=v=>{const m=String(v).trim().match(/^(?:(\d+):)?(\d{1,3}):(\d{2})$/);return m?(+(m[1]||0))*3600+(+m[2])*60+(+m[3]):0};
+'emb-c14':[['1. Inter Integrated Circuit','9:22'],['2. Notes on Inter Integrated Circuit','6:16'],['3. Inter Integrated Circuit Protocol (1)','16:52'],['4. Inter Integrated Circuit Protocol (2)','13:53'],['5. Sending Data to I2C Slave via Polling','14:44'],['6. Receiving Data from I2C Slave via Polling','12:28'],['7. I2C & Interrupts','4:11'],['8. SPI','9:21'],['9. Data Exchange in SPI','6:33']],
+'circ-c15':[['Chap 15 A (video)','13:00'],['Chap 15 B (video)','21:00'],['Chap 15 A PDF','pdf'],['Chap 15 B PDF','pdf']],
+'circ-c16a':[['Chap 16 Part 1 (video)','106:00'],['Chap 16 Part 1 PDF','pdf'],['Chap 16 Symmetry PDF','pdf']],
+'circ-c16b':[['Chap 16 Part 2 (video)','128:00'],['Chap 16 Part 2 PDF','pdf']],
+'circ-c17':[['Chap 17 (video)','81:00'],['Chap 17 PDF','pdf']],
+'circ-c18':[['Chap 18 (video)','95:00'],['Chap 18 PDF','pdf'],['Old Quiz Chap 18','pdf']]};
+const psec=v=>{if(/^pdf$/i.test(String(v).trim()))return 0;const m=String(v).trim().match(/^(?:(\d+):)?(\d{1,3}):(\d{2})$/);return m?(+(m[1]||0))*3600+(+m[2])*60+(+m[3]):0};
 const fsec=t=>{t=Math.max(0,Math.round(t));const h=Math.floor(t/3600),m=Math.floor(t%3600/60),q=String(t%60).padStart(2,'0');return h?h+':'+String(m).padStart(2,'0')+':'+q:m+':'+q};
 const sw=x=>x.subs.reduce((a,v)=>a+(v.d?v.sec:Math.min(v.p||0,v.sec)),0)/60;
 const syncSub=x=>{if(!x.subs||!x.subs.length){delete x.subs;return}x.dur=x.subs.reduce((a,v)=>a+v.sec,0)/60;x.vids=x.subs.length;delete x.u;x.w=x.subs.filter(v=>v.d).length;x.d=x.w===x.vids};
 for(const [cid,arr] of Object.entries(SEED))for(const [id] of arr){if(!VSEED[id]||(S.seeded['v:'+id]))continue;const x=(S.c[cid]&&S.c[cid].topics||[]).find(y=>y.id===id);S.seeded['v:'+id]=1;if(!x||x.subs)continue;
-  const n=x.d?VSEED[id].length:Math.min(x.w||0,VSEED[id].length);x.subs=VSEED[id].map(([t,tm],i)=>({id:id+'-v'+i,t,sec:psec(tm),d:i<n}));syncSub(x)}
+  const L=VSEED[id],n=x.d?L.length:x.u?0:Math.min(x.w||0,L.length);let wm=x.u&&!x.d?Math.min((x.w||0)*10,x.dur||0)*60:0;
+  x.subs=L.map(([t,tm],i)=>{const v={id:id+'-v'+i,t,sec:psec(tm),d:i<n};if(tm==='pdf')v.f=1;else if(wm>0){const a=Math.min(wm,v.sec);wm-=a;if(a>=v.sec)v.d=true;else v.p=a}return v});syncSub(x)}
 const save=q=>{if(!q)S.upd=Date.now();try{localStorage.setItem(LK,JSON.stringify(S));if(!q&&window.syncPush)syncPush();return true}catch(e){return false}};
 save(true);
 const cs=id=>S.c[id]||(S.c[id]={topics:[]});
@@ -351,9 +357,9 @@ function course(id){
   $('cnote').value=cs(id).note||'';$('csv').textContent=cs(id).noteAt?'Saved '+new Date(cs(id).noteAt).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
   $('cbar').style.width='0';const d=exD(c);$('ccd').style.display=d&&d>new Date()?'':'none';$('ccd').dataset.big=d?+d:'';list();tick();
 }
-const addvHTML=(x,lbl)=>`<details class="av"><summary>${lbl}</summary><form class="add" data-addv="${x.id}"><input name="t" placeholder="Video name" aria-label="Video name" autocomplete="off"><input name="m" class="o" placeholder="12:34" aria-label="Video length, like 12:34 or 1:02:30" autocomplete="off"><button class="p">Add</button></form><div class="note">Time like 12:34 or 1:02:30. Paste many lines as "name 12:34" to add them all.</div></details>`;
-const subsHTML=x=>{const dn=x.subs.filter(v=>v.d).length,L=itemLeft(x),pp=x.dur?Math.round((x.dur-L)/x.dur*100):0;return `<div class="im" style="flex-basis:100%"><span class="st" style="padding:6px 12px"><b>${dn}/${x.subs.length} videos</b></span><span>${hm(L)} left of ${hm(x.dur)}</span><div class="mini"><div style="width:${x.d?100:pp}%"></div></div></div>
-  <ul class="tp subs">${x.subs.map(v=>{const pl=!v.d&&v.p>0?v.sec-Math.min(v.p,v.sec):0;return `<li class="${v.d?'d':''}"><label><input type="checkbox" data-sk="${x.id}|${v.id}" ${v.d?'checked':''}><span>${esc(v.t)}</span></label><em class="vt2">${fsec(v.sec)}${pl?` · ${fsec(pl)} left`:''}</em><button class="g" data-sx="${x.id}|${v.id}" aria-label="Remove video ${esc(v.t)}">✕</button></li>`}).join('')}</ul>${addvHTML(x,'＋ Add a video')}`};
+const addvHTML=(x,lbl)=>`<details class="av"><summary>${lbl}</summary><form class="add" data-addv="${x.id}"><input name="t" placeholder="Video name" aria-label="Video name" autocomplete="off"><input name="m" class="o" placeholder="12:34" aria-label="Video length, like 12:34 or 1:02:30" autocomplete="off"><button class="p">Add</button></form><div class="note">Time like 12:34 or 1:02:30, or type pdf for a file. Paste many lines as "name 12:34" to add them all.</div></details>`;
+const subsHTML=x=>{const dn=x.subs.filter(v=>v.d).length,L=itemLeft(x),pp=x.dur?Math.round((x.dur-L)/x.dur*100):0;return `<div class="im" style="flex-basis:100%"><span class="st" style="padding:6px 12px"><b>${dn}/${x.subs.length} ${x.subs.some(v=>v.f)?'items':'videos'}</b></span><span>${hm(L)} left of ${hm(x.dur)}</span><div class="mini"><div style="width:${x.d?100:pp}%"></div></div></div>
+  <ul class="tp subs">${x.subs.map(v=>{const pl=!v.d&&v.p>0?v.sec-Math.min(v.p,v.sec):0;return `<li class="${v.d?'d':''}"><label><input type="checkbox" data-sk="${x.id}|${v.id}" ${v.d?'checked':''}><span>${esc(v.t)}</span></label><em class="vt2">${v.f?'PDF':fsec(v.sec)}${pl?` · ${fsec(pl)} left`:''}</em><button class="g" data-sx="${x.id}|${v.id}" aria-label="Remove video ${esc(v.t)}">✕</button></li>`}).join('')}</ul>${addvHTML(x,'＋ Add a video or PDF')}`};
 function list(){
   const id=cur.id,tp=cs(id).topics,p=prog(id);
   $('cc').textContent=p.t?p.d+' of '+p.t+' done':'No items yet';
@@ -367,8 +373,8 @@ function list(){
     <form class="add" data-add="${k}"><input name="t" placeholder="New task" aria-label="New task in ${title}" autocomplete="off"><input name="m" class="o" placeholder="Time 1h45" aria-label="Video time, optional" autocomplete="off"><input name="v" class="o" type="number" min="0" max="99" inputmode="numeric" placeholder="Videos" aria-label="Number of videos, optional"><button class="p">Add</button></form></div>`}).join('');
 }
 $('secs').addEventListener('submit',e=>{e.preventDefault();const f=e.target;if(f.dataset.addv){const x=cs(cur.id).topics.find(y=>y.id===f.dataset.addv);if(!x)return;const raw=f.elements.t.value.trim(),tm=f.elements.m.value.trim();let add=[];
-    if(raw.includes('\n')||(!tm&&/\d:\d\d\s*$/.test(raw)))raw.split(/\n/).forEach(l=>{const m=l.trim().match(/^(.*?)[\s\-–]+((?:\d+:)?\d{1,3}:\d{2})$/);if(m&&m[1])add.push([m[1],psec(m[2])])});else if(raw&&psec(tm))add.push([raw,psec(tm)]);
-    if(!add.length){toast('Type a name and a time like 12:34');return}const b4=itemLeft(x),w4=x.d,had=!!x.subs;if(!had){x.subs=[];x.w=0}add.forEach(([t,sec])=>x.subs.push({id:uid(),t:t.slice(0,140),sec,d:!had&&w4}));syncSub(x);track(cur.id,x,b4,w4);save();const y=scrollY;list();scrollTo(0,y);toast('Added '+add.length+' video'+(add.length>1?'s':''));return}
+    if(raw.includes('\n')||(!tm&&/\d:\d\d\s*$/.test(raw)))raw.split(/\n/).forEach(l=>{const m=l.trim().match(/^(.*?)[\s\-–]+((?:\d+:)?\d{1,3}:\d{2})$/);if(m&&m[1])add.push([m[1],psec(m[2])])});else if(raw&&(psec(tm)||/^pdf$/i.test(tm)))add.push([raw,psec(tm),/^pdf$/i.test(tm)]);
+    if(!add.length){toast('Type a name and a time like 12:34');return}const b4=itemLeft(x),w4=x.d,had=!!x.subs;if(!had){x.subs=[];x.w=0}add.forEach(([t,sec,f])=>x.subs.push(f?{id:uid(),t:t.slice(0,140),sec:0,f:1,d:!had&&w4}:{id:uid(),t:t.slice(0,140),sec,d:!had&&w4}));syncSub(x);track(cur.id,x,b4,w4);save();const y=scrollY;list();scrollTo(0,y);toast('Added '+add.length+' video'+(add.length>1?'s':''));return}
   const k=f.dataset.add,inp=f.elements.t,v=inp.value.trim();if(!v)return;const tp=cs(cur.id).topics;
   const mm=(f.elements.m.value||'').match(/^\s*(?:(\d+)\s*h)?\s*(\d+)?\s*m?\s*$/i),dur=mm?(+(mm[1]||0))*60+(+(mm[2]||0)):0,vids=Math.max(0,Math.min(99,parseInt(f.elements.v.value)||0));
   if(dur&&!/^\d{1,2}$/.test(v)){tp.push(vids?{id:uid(),t:v.slice(0,140),d:false,s:k,dur,vids,w:0}:{id:uid(),t:v.slice(0,140),d:false,s:k,dur,vids:Math.ceil(dur/10),u:'min',w:0});f.reset();save();list();return}
@@ -575,7 +581,7 @@ $('pdf').onclick=async()=>{
     line('Courses',{s:15,b:true,g:6});
     for(const r of A.rows){line(`${r.c.name} (${r.c.code})`,{s:12,b:true});line(r.d?`Exam: ${fd(r.d,{weekday:'long',day:'numeric',month:'long'})}, ${ft(r.d)}${enS(r.c)?'-'+enS(r.c):''}`:'Exam: date not set');
       line(`Progress: ${r.p.d} of ${r.p.t} items (${r.p.p}%)${r.V.tot?` | Video: ${hm(r.V.done)} of ${hm(r.V.tot)} watched, ${hm(r.V.left)} left`:''} | Status: ${{ok:'On track',mid:'Tight',bad:'Behind',done:'Exam done'}[r.st]}${r.extra?`, add ${hm(r.extra)} a day`:''}`);bar(r.p.p);
-      for(const [k,title] of SEC(r.c.id)){const keys=SEC(r.c.id).map(z=>z[0]),it=cs(r.c.id).topics.filter(x=>(keys.includes(x.s)?x.s:'new')===k);if(!it.length)continue;line(title+':',{b:true,x:10});it.forEach(x=>{line(`[${x.d?'x':' '}] ${x.t}${x.dur?` (${x.d?'done':hm(itemLeft(x))+' left of '+hm(x.dur)})`:''}`,{x:20});(x.subs||[]).forEach(v=>line(`   [${v.d?'x':' '}] ${v.t} (${fsec(v.sec)}${!v.d&&v.p>0?', '+fsec(v.sec-v.p)+' left':''})`,{x:30}))})}
+      for(const [k,title] of SEC(r.c.id)){const keys=SEC(r.c.id).map(z=>z[0]),it=cs(r.c.id).topics.filter(x=>(keys.includes(x.s)?x.s:'new')===k);if(!it.length)continue;line(title+':',{b:true,x:10});it.forEach(x=>{line(`[${x.d?'x':' '}] ${x.t}${x.dur?` (${x.d?'done':hm(itemLeft(x))+' left of '+hm(x.dur)})`:''}`,{x:20});(x.subs||[]).forEach(v=>line(`   [${v.d?'x':' '}] ${v.t} (${v.f?'PDF':fsec(v.sec)}${!v.d&&v.p>0?', '+fsec(v.sec-v.p)+' left':''})`,{x:30}))})}
       const nt=cs(r.c.id).note;if(nt){line('Notes:',{b:true,x:10});line(nt,{x:20})}y+=8}
     line('Study sessions',{s:15,b:true,g:6});
     const dayKeys=[...new Set([...Object.keys(S.days),...dayList().map(key)])].sort();
@@ -654,7 +660,7 @@ function route(){
 }
 addEventListener('hashchange',route);route();
 addEventListener('visibilitychange',()=>{if(!document.hidden&&!location.hash.startsWith('#c-'))route()});
-const APPV=28;
+const APPV=29;
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})});setInterval(()=>reg.update().catch(()=>{}),15*60e3)}).catch(()=>{});
   let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl||!navigator.serviceWorker.controller)return;rl=true;save();location.reload()})}
 $('upd').onclick=async()=>{const b=$('upd');b.textContent='Checking…';try{const r=await navigator.serviceWorker?.getRegistration();if(r)await r.update();if(window.caches){const k=await caches.keys();await Promise.all(k.map(x=>caches.delete(x)))}}catch(e){}save();location.reload()};
