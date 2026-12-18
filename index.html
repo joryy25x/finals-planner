@@ -142,9 +142,9 @@ dialog form{display:grid;gap:12px}
 dialog label{display:grid;gap:4px;font-weight:700}
 .toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translate(-50%,40px);opacity:0;background:var(--ink);color:#fff;padding:12px 18px;border-radius:999px;font-weight:700;transition:.3s;z-index:9;white-space:nowrap}
 .fab{position:fixed;right:16px;bottom:calc(82px + env(safe-area-inset-bottom));width:52px;height:52px;min-height:0;padding:0;border-radius:50%;background:var(--deep);color:#fff;font-size:24px;box-shadow:0 6px 18px #d9467a55;z-index:6}
-dialog.aid{padding:16px;max-height:88vh;display:flex;flex-direction:column}dialog.aid:not([open]){display:none}.aih{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}#aichat:not([hidden]){display:flex;flex-direction:column;min-height:0;flex:1}
-.aimsg{flex:1;overflow:auto;min-height:180px;max-height:52vh;display:flex;flex-direction:column;gap:8px;padding:4px 2px 10px}.aimsg div{padding:10px 13px;border-radius:16px;line-height:1.5;font-size:15px;max-width:88%;white-space:normal;overflow-wrap:anywhere}.aimsg .u{align-self:flex-end;background:var(--deep);color:#fff;border-bottom-right-radius:5px}.aimsg .a{align-self:flex-start;background:var(--top);border-bottom-left-radius:5px}.aimsg .a.wait{opacity:.7}
-.aiin{display:flex;gap:8px;margin-top:8px}.aiin textarea{flex:1;border:2px solid var(--soft);border-radius:16px;padding:10px 12px;font:inherit;resize:none;max-height:120px}.aiin textarea{height:46px;min-height:46px!important}.aiin button{min-width:48px;height:46px;min-height:46px;padding:0;align-self:flex-end}#aiq{margin-top:4px}#aiq button{white-space:nowrap}#aid .chips{flex-wrap:nowrap;overflow-x:auto}
+.aibk{position:fixed;inset:0;background:rgb(91 42 69/.35);z-index:20}.aid{position:fixed;left:0;right:0;bottom:0;top:calc(env(safe-area-inset-top) + 28px);z-index:21;background:#fff;border-radius:26px 26px 0 0;padding:16px 16px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;box-shadow:0 -8px 30px #5b2a4533;max-width:640px;margin:0 auto;overflow:hidden}.aid[hidden],.aibk[hidden],#aisetup[hidden],#aichat[hidden]{display:none!important}.aih{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex:none}#aisetup{overflow:auto;flex:1 1 auto}#aichat{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
+.aimsg{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;min-height:0;display:flex;flex-direction:column;gap:8px;padding:4px 2px 10px}.aimsg div{padding:10px 13px;border-radius:16px;line-height:1.5;font-size:15px;max-width:88%;white-space:normal;overflow-wrap:anywhere}.aimsg .u{align-self:flex-end;background:var(--deep);color:#fff;border-bottom-right-radius:5px}.aimsg .a{align-self:flex-start;background:var(--top);border-bottom-left-radius:5px}.aimsg .a.wait{opacity:.7}
+.aiin{display:flex;gap:8px;margin-top:8px;flex:none}#aiq{flex:none;padding:4px 0 6px;overflow-y:hidden}#aiq button{flex:none}.aiin textarea{flex:1;border:2px solid var(--soft);border-radius:16px;padding:10px 12px;font:inherit;resize:none;max-height:120px}.aiin textarea{height:46px;min-height:46px!important}.aiin button{min-width:48px;height:46px;min-height:46px;padding:0;align-self:flex-end}#aiq{margin-top:4px}#aiq button{white-space:nowrap}#aid .chips{flex-wrap:nowrap;overflow-x:auto}
 #aiq button{min-height:34px;font-size:13px;padding:0 12px;background:var(--soft);color:var(--ink)}
 .toast.on{transform:translate(-50%,0);opacity:1}
 .note{font-size:14px;color:var(--mute)}
@@ -270,7 +270,7 @@ dialog.aid{padding:16px;max-height:88vh;display:flex;flex-direction:column}dialo
   <div class="row" style="justify-content:start"><button class="p" value="ok">Save</button><button value="cancel" formnovalidate>Cancel</button></div>
 </form></dialog>
 <button class="fab" id="aib" aria-label="Ask the AI assistant">✨</button>
-<dialog id="aid" class="aid"><div class="aih"><h3 style="margin:0">✨ Study assistant</h3><button class="g" id="aix" aria-label="Close" style="min-height:36px">✕</button></div>
+<div id="aibk" class="aibk" hidden></div><section id="aid" class="aid" role="dialog" aria-modal="true" aria-label="Study assistant" hidden><div class="aih"><h3 style="margin:0">✨ Study assistant</h3><button class="g" id="aix" aria-label="Close" style="min-height:36px">✕</button></div>
   <div id="aisetup" hidden>
     <p style="margin:0 0 8px">To turn on the free AI, paste a free Google Gemini key here once on each device. It takes about a minute:</p>
     <ol style="margin:0 0 10px;padding-left:20px;line-height:1.6"><li>Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener"><b>Google AI Studio</b></a> and sign in with your Google account.</li><li>Tap <b>Create API key</b>, then copy the key.</li><li>Paste it below and tap Save.</li></ol>
@@ -284,7 +284,7 @@ dialog.aid{padding:16px;max-height:88vh;display:flex;flex-direction:column}dialo
     <form id="aif" class="aiin"><textarea id="ait" rows="1" placeholder="Ask anything…" aria-label="Your question"></textarea><button class="p" id="aigo" aria-label="Send">➤</button></form>
     <div class="note" style="display:flex;justify-content:space-between;gap:8px;margin-top:6px"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="aictx" checked style="width:18px;height:18px;min-height:0">Knows my exams and progress</label><span><button class="g" id="ainew" style="min-height:30px;font-size:12px">New chat</button><button class="g" id="aioff" style="min-height:30px;font-size:12px">Remove key</button></span></div>
   </div>
-</dialog>
+</section>
 <div class="toast" id="toast"></div>
 <div class="viewer" id="vw"><div id="vwc"></div><div class="row"><a class="btn" id="vwo" target="_blank" rel="noopener">Open</a><button class="p" id="vwx">Close</button></div></div>
 
@@ -742,8 +742,9 @@ $('aisave').onclick=async()=>{const k=$('aikey').value.trim();if(!k){$('aikey').
   $('aisave').textContent='Save'};
 $('aioff').onclick=()=>{localStorage.removeItem(AK);AI=null;AH=[];aiView();toast('Key removed from this device')};
 $('ainew').onclick=()=>{AH=[];aiDraw()};
-$('aix').onclick=()=>$('aid').close();
-$('aib').onclick=()=>{$('aid').showModal();aiView();setTimeout(()=>(AI?$('ait'):$('aikey')).focus(),50)};
+const aiOpen=o=>{$('aid').hidden=!o;$('aibk').hidden=!o;document.body.style.overflow=o?'hidden':''};
+$('aix').onclick=()=>aiOpen(false);$('aibk').onclick=()=>aiOpen(false);addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('aid').hidden)aiOpen(false)});
+$('aib').onclick=()=>{aiOpen(true);aiView();setTimeout(()=>(AI?$('ait'):$('aikey')).focus(),50)};
 $('ait').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('aif').requestSubmit()}});
 $('ait').addEventListener('input',e=>{e.target.style.height='auto';e.target.style.height=Math.min(120,e.target.scrollHeight)+'px'});
 let abusy=false;
@@ -767,7 +768,7 @@ function route(){
 }
 addEventListener('hashchange',route);route();
 addEventListener('visibilitychange',()=>{if(!document.hidden&&!location.hash.startsWith('#c-'))route()});
-const APPV=36;
+const APPV=37;
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})});setInterval(()=>reg.update().catch(()=>{}),15*60e3)}).catch(()=>{});
   let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl||!navigator.serviceWorker.controller)return;rl=true;save();location.reload()})}
 $('upd').onclick=async()=>{const b=$('upd');b.textContent='Checking…';try{const r=await navigator.serviceWorker?.getRegistration();if(r)await r.update();if(window.caches){const k=await caches.keys();await Promise.all(k.map(x=>caches.delete(x)))}}catch(e){}save();location.reload()};
