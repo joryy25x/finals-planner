@@ -88,6 +88,8 @@ textarea{width:100%;min-height:160px;border:2px solid var(--line);border-radius:
 .im .mini{flex:1 1 80px;margin:0}
 ul.tp li{flex-wrap:wrap}
 .add .o{flex:0 1 92px}
+ul.subs{margin:-4px 0 6px 38px;flex-basis:100%;border-left:2.5px solid var(--soft);padding-left:10px}ul.subs li{border-bottom-style:dotted}ul.subs label{min-height:40px;gap:10px;font-size:14px}ul.subs input{width:22px;height:22px}.vt2{font-style:normal;font-size:12.5px;font-weight:700;color:var(--mute);white-space:nowrap}
+details.av{flex-basis:100%;margin:0 0 8px 38px}details.av summary{cursor:pointer;color:var(--deep);font-weight:800;font-size:13px;padding:4px 0;list-style:none}details.av summary::-webkit-details-marker{display:none}details.av .add{margin-top:6px}
 a.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;background:var(--soft);color:var(--ink);font-weight:700;text-decoration:none}a.btn.p{background:var(--deep);color:#fff}
 .chips{display:flex;gap:8px;overflow-x:auto;margin:4px -18px 12px;padding:4px 18px;scroll-snap-type:x proximity}
 .chips button{flex:none;min-height:56px;padding:6px 12px;border-radius:18px;background:#fff;display:flex;flex-direction:column;align-items:center;line-height:1.1;scroll-snap-align:start}
@@ -272,6 +274,20 @@ circ:[['circ-c15','Chapter 15',34,0,'new'],['circ-c16a','Chapter 16, part one',1
 S.seeded=S.seeded||{};
 for(const [cid,items] of Object.entries(SEED)){if(S.seeded[cid])continue;S.c[cid]=S.c[cid]||{topics:[]};const tp=S.c[cid].topics;
   items.forEach(([id,t,dur,vids,sec])=>{if(!tp.some(x=>x.id===id))tp.push(dur&&!vids?{id,t,d:false,s:sec,dur,vids:Math.ceil(dur/10),u:'min',w:0}:{id,t,d:false,s:sec,dur,vids,w:0})});S.seeded[cid]=1}
+const VSEED={
+'prob-c6':[['Introduction','24:02'],['6.1.0 Numerical Summaries of Data','44:16'],['6.2 Stem-and-Leaf Diagrams','8:02'],['6.3 Frequency Distributions & Histograms','35:47'],['6.4 Box Plots','30:07'],['6.6 Common Plots (Time Sequence, Scatter)','5:28'],['6.7 Probability Plots','8:52'],['6.9 Practice on Chapter 6 (Part 1)','14:36'],['6.9 Practice on Chapter 6 (Part 2)','15:06']],
+'prob-c7':[['0 Introduction','7:17'],['7.1 Point Estimation','14:40'],['7.2 Sampling Distributions & CLT','21:44'],['7.2.1 Practice on Central Limit Theorem','19:06'],['7.3.1 General Concepts of Point Estimation (Part 1)','31:42'],['7.3.2 General Concepts of Point Estimation (Part 2)','18:25'],['7.3.3 General Concepts of Point Estimation (Part 3)','13:52'],['7.4 Methods of Point Estimation','13:52']],
+'prob-c8':[['8.1 Confidence Level','1:03:18'],['8.2 Practice on Confidence Level','19:17'],['8.3 Practice on Chapter 8','16:35']],
+'prob-c9':[['Introduction','9:25'],['9.1 Hypothesis Testing','1:33:53'],['9.2.0 Practice on Hypothesis Testing (Part 1)','1:00:19'],['9.2.1 Practice on Hypothesis Testing (Part 2)','19:57'],['9.3 Practice on Chapter 9','20:55']],
+'prob-fr':[['Introduction','7:00'],['Exam 1: Mock Exam 2','1:50:19'],['Exam 2: Past Exam 2','1:33:40'],['Exam 3: Fall 2022 2','1:23:58'],['Exam 4: Spring 2024','1:22:28']],
+'emb-c13':[['1. Introduction','2:06'],['2. Serial Communication','7:15'],['3. Parallel Communication','9:44'],['4. Transferring Data','7:08'],['5. Synchronous & Asynchronous Data Communication','8:28'],['6. Transmission Modes','13:38'],['7. Asynchronous Data Transfer Protocol','8:25'],['8. Example on Transmitting','9:08'],['9. Data Frame','13:37'],['10. Parity & Error Detection','10:49'],['11. Examples 1 & 2 on Parity','3:19'],['12. Connecting to PC','1:26'],['13. Baud Rate','1:47'],['14. Example 3','2:22'],['15. PQ','6:37']],
+'emb-c14':[['1. Inter Integrated Circuit','9:22'],['2. Notes on Inter Integrated Circuit','6:16'],['3. Inter Integrated Circuit Protocol (1)','16:52'],['4. Inter Integrated Circuit Protocol (2)','13:53'],['5. Sending Data to I2C Slave via Polling','14:44'],['6. Receiving Data from I2C Slave via Polling','12:28'],['7. I2C & Interrupts','4:11'],['8. SPI','9:21'],['9. Data Exchange in SPI','6:33']]};
+const psec=v=>{const m=String(v).trim().match(/^(?:(\d+):)?(\d{1,3}):(\d{2})$/);return m?(+(m[1]||0))*3600+(+m[2])*60+(+m[3]):0};
+const fsec=t=>{t=Math.max(0,Math.round(t));const h=Math.floor(t/3600),m=Math.floor(t%3600/60),q=String(t%60).padStart(2,'0');return h?h+':'+String(m).padStart(2,'0')+':'+q:m+':'+q};
+const sw=x=>x.subs.reduce((a,v)=>a+(v.d?v.sec:Math.min(v.p||0,v.sec)),0)/60;
+const syncSub=x=>{if(!x.subs||!x.subs.length){delete x.subs;return}x.dur=x.subs.reduce((a,v)=>a+v.sec,0)/60;x.vids=x.subs.length;delete x.u;x.w=x.subs.filter(v=>v.d).length;x.d=x.w===x.vids};
+for(const [cid,arr] of Object.entries(SEED))for(const [id] of arr){if(!VSEED[id]||(S.seeded['v:'+id]))continue;const x=(S.c[cid]&&S.c[cid].topics||[]).find(y=>y.id===id);S.seeded['v:'+id]=1;if(!x||x.subs)continue;
+  const n=x.d?VSEED[id].length:Math.min(x.w||0,VSEED[id].length);x.subs=VSEED[id].map(([t,tm],i)=>({id:id+'-v'+i,t,sec:psec(tm),d:i<n}));syncSub(x)}
 const save=q=>{if(!q)S.upd=Date.now();try{localStorage.setItem(LK,JSON.stringify(S));if(!q&&window.syncPush)syncPush();return true}catch(e){return false}};
 save(true);
 const cs=id=>S.c[id]||(S.c[id]={topics:[]});
@@ -284,8 +300,8 @@ const fd=(d,o)=>d.toLocaleDateString('en-GB',o||{weekday:'short',day:'numeric',m
 const ft=d=>d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
 const dd=(a,b)=>Math.round((sod(b)-sod(a))/DAY);
 const hm=m=>{m=Math.round(m);const h=Math.floor(m/60),mm=m%60;return h?h+'h'+(mm?' '+mm+'m':''):mm+'m'};
-const vt=items=>{let tot=0,done=0;items.forEach(x=>{if(!x.dur)return;tot+=x.dur;done+=x.d?x.dur:x.u?Math.min((x.w||0)*10,x.dur):x.vids?x.dur*Math.min(x.w||0,x.vids)/x.vids:0});return{tot,done,left:tot-done,p:tot?Math.round(done/tot*100):0}};
-const itemLeft=x=>x.d?0:x.dur?(x.u?x.dur-Math.min((x.w||0)*10,x.dur):x.vids?x.dur-x.dur*Math.min(x.w||0,x.vids)/x.vids:x.dur):S.hpt*60;
+const vt=items=>{let tot=0,done=0;items.forEach(x=>{if(!x.dur)return;tot+=x.dur;done+=x.d?x.dur:x.subs?Math.min(sw(x),x.dur):x.u?Math.min((x.w||0)*10,x.dur):x.vids?x.dur*Math.min(x.w||0,x.vids)/x.vids:0});return{tot,done,left:tot-done,p:tot?Math.round(done/tot*100):0}};
+const itemLeft=x=>x.d?0:x.dur?(x.subs?Math.max(0,x.dur-sw(x)):x.u?x.dur-Math.min((x.w||0)*10,x.dur):x.vids?x.dur-x.dur*Math.min(x.w||0,x.vids)/x.vids:x.dur):S.hpt*60;
 const remMin=id=>{const tp=cs(id).topics;return tp.length?tp.reduce((a,x)=>a+itemLeft(x),0):5*S.hpt*60};
 S.prog=S.prog||[];
 let VIA=null;
@@ -335,6 +351,9 @@ function course(id){
   $('cnote').value=cs(id).note||'';$('csv').textContent=cs(id).noteAt?'Saved '+new Date(cs(id).noteAt).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
   $('cbar').style.width='0';const d=exD(c);$('ccd').style.display=d&&d>new Date()?'':'none';$('ccd').dataset.big=d?+d:'';list();tick();
 }
+const addvHTML=(x,lbl)=>`<details class="av"><summary>${lbl}</summary><form class="add" data-addv="${x.id}"><input name="t" placeholder="Video name" aria-label="Video name" autocomplete="off"><input name="m" class="o" placeholder="12:34" aria-label="Video length, like 12:34 or 1:02:30" autocomplete="off"><button class="p">Add</button></form><div class="note">Time like 12:34 or 1:02:30. Paste many lines as "name 12:34" to add them all.</div></details>`;
+const subsHTML=x=>{const dn=x.subs.filter(v=>v.d).length,L=itemLeft(x),pp=x.dur?Math.round((x.dur-L)/x.dur*100):0;return `<div class="im" style="flex-basis:100%"><span class="st" style="padding:6px 12px"><b>${dn}/${x.subs.length} videos</b></span><span>${hm(L)} left of ${hm(x.dur)}</span><div class="mini"><div style="width:${x.d?100:pp}%"></div></div></div>
+  <ul class="tp subs">${x.subs.map(v=>{const pl=!v.d&&v.p>0?v.sec-Math.min(v.p,v.sec):0;return `<li class="${v.d?'d':''}"><label><input type="checkbox" data-sk="${x.id}|${v.id}" ${v.d?'checked':''}><span>${esc(v.t)}</span></label><em class="vt2">${fsec(v.sec)}${pl?` · ${fsec(pl)} left`:''}</em><button class="g" data-sx="${x.id}|${v.id}" aria-label="Remove video ${esc(v.t)}">✕</button></li>`}).join('')}</ul>${addvHTML(x,'＋ Add a video')}`};
 function list(){
   const id=cur.id,tp=cs(id).topics,p=prog(id);
   $('cc').textContent=p.t?p.d+' of '+p.t+' done':'No items yet';
@@ -344,19 +363,24 @@ function list(){
   $('secs').innerHTML=SEC(id).map(([k,title,tag])=>{const it=tp.filter(x=>(keys.includes(x.s)?x.s:'new')===k),d=it.filter(x=>x.d).length,IW=wsum(it),pp=pct(IW.D,IW.T),SV=vt(it);
     return `<div class="box" data-sec="${k}"><div class="sh"><h2>${title}${tag?`<span class="tag">${tag}</span>`:''}</h2><span class="k">${it.length?pp+'%':''}</span></div>${SV.tot?`<div class="note">${hm(SV.left)} of video left · ${d} of ${it.length} done</div>`:''}
     ${it.length?`<div class="mini"><div style="width:${pp}%"></div></div>`:''}
-    <ul class="tp">${it.length?it.map(x=>`<li class="${x.d?'d':''}"><label><input type="checkbox" data-tk="${x.id}" ${x.d?'checked':''}><span>${esc(x.t)}</span></label><button class="g" data-rm="${x.id}" aria-label="Remove ${esc(x.t)}">✕</button>${x.dur?`<div class="im" style="flex-basis:100%">${x.vids?`<span class="st"><button data-vw="${x.id}|-1" aria-label="${x.u?'10 minutes less':'One less video'}">−</button><b>${x.u?hm(x.d?x.dur:Math.min((x.w||0)*10,x.dur)):(x.d?x.vids:Math.min(x.w||0,x.vids))+'/'+x.vids}</b><button data-vw="${x.id}|1" aria-label="${x.u?'10 more minutes':'One more video'}">+</button></span>`:''}<span>${hm(x.d?0:x.u?x.dur-Math.min((x.w||0)*10,x.dur):x.dur-(x.vids?x.dur*Math.min(x.w||0,x.vids)/x.vids:0))} left of ${hm(x.dur)}</span><div class="mini"><div style="width:${x.d?100:x.vids?Math.round(Math.min(x.w||0,x.vids)/x.vids*100):0}%"></div></div></div>`:''}</li>`).join(''):'<li class="empty">Nothing here yet. Add a task below, or send me your list and I\'ll fill it in.</li>'}</ul>
+    <ul class="tp">${it.length?it.map(x=>`<li class="${x.d?'d':''}"><label><input type="checkbox" data-tk="${x.id}" ${x.d?'checked':''}><span>${esc(x.t)}</span></label><button class="g" data-rm="${x.id}" aria-label="Remove ${esc(x.t)}">✕</button>${x.subs?subsHTML(x):''}${x.dur&&!x.subs?`<div class="im" style="flex-basis:100%">${x.vids?`<span class="st"><button data-vw="${x.id}|-1" aria-label="${x.u?'10 minutes less':'One less video'}">−</button><b>${x.u?hm(x.d?x.dur:Math.min((x.w||0)*10,x.dur)):(x.d?x.vids:Math.min(x.w||0,x.vids))+'/'+x.vids}</b><button data-vw="${x.id}|1" aria-label="${x.u?'10 more minutes':'One more video'}">+</button></span>`:''}<span>${hm(x.d?0:x.u?x.dur-Math.min((x.w||0)*10,x.dur):x.dur-(x.vids?x.dur*Math.min(x.w||0,x.vids)/x.vids:0))} left of ${hm(x.dur)}</span><div class="mini"><div style="width:${x.d?100:x.vids?Math.round(Math.min(x.w||0,x.vids)/x.vids*100):0}%"></div></div></div>`:''}${!x.subs&&x.s==='new'?addvHTML(x,'＋ Add videos'):''}</li>`).join(''):'<li class="empty">Nothing here yet. Add a task below, or send me your list and I\'ll fill it in.</li>'}</ul>
     <form class="add" data-add="${k}"><input name="t" placeholder="New task" aria-label="New task in ${title}" autocomplete="off"><input name="m" class="o" placeholder="Time 1h45" aria-label="Video time, optional" autocomplete="off"><input name="v" class="o" type="number" min="0" max="99" inputmode="numeric" placeholder="Videos" aria-label="Number of videos, optional"><button class="p">Add</button></form></div>`}).join('');
 }
-$('secs').addEventListener('submit',e=>{e.preventDefault();const f=e.target,k=f.dataset.add,inp=f.elements.t,v=inp.value.trim();if(!v)return;const tp=cs(cur.id).topics;
+$('secs').addEventListener('submit',e=>{e.preventDefault();const f=e.target;if(f.dataset.addv){const x=cs(cur.id).topics.find(y=>y.id===f.dataset.addv);if(!x)return;const raw=f.elements.t.value.trim(),tm=f.elements.m.value.trim();let add=[];
+    if(raw.includes('\n')||(!tm&&/\d:\d\d\s*$/.test(raw)))raw.split(/\n/).forEach(l=>{const m=l.trim().match(/^(.*?)[\s\-–]+((?:\d+:)?\d{1,3}:\d{2})$/);if(m&&m[1])add.push([m[1],psec(m[2])])});else if(raw&&psec(tm))add.push([raw,psec(tm)]);
+    if(!add.length){toast('Type a name and a time like 12:34');return}const b4=itemLeft(x),w4=x.d,had=!!x.subs;if(!had){x.subs=[];x.w=0}add.forEach(([t,sec])=>x.subs.push({id:uid(),t:t.slice(0,140),sec,d:!had&&w4}));syncSub(x);track(cur.id,x,b4,w4);save();const y=scrollY;list();scrollTo(0,y);toast('Added '+add.length+' video'+(add.length>1?'s':''));return}
+  const k=f.dataset.add,inp=f.elements.t,v=inp.value.trim();if(!v)return;const tp=cs(cur.id).topics;
   const mm=(f.elements.m.value||'').match(/^\s*(?:(\d+)\s*h)?\s*(\d+)?\s*m?\s*$/i),dur=mm?(+(mm[1]||0))*60+(+(mm[2]||0)):0,vids=Math.max(0,Math.min(99,parseInt(f.elements.v.value)||0));
   if(dur&&!/^\d{1,2}$/.test(v)){tp.push(vids?{id:uid(),t:v.slice(0,140),d:false,s:k,dur,vids,w:0}:{id:uid(),t:v.slice(0,140),d:false,s:k,dur,vids:Math.ceil(dur/10),u:'min',w:0});f.reset();save();list();return}
   if(/^\d{1,2}$/.test(v)&&+v>0){const st=tp.filter(x=>x.s===k&&/^Chapter \d+$/.test(x.t)).length;for(let i=1;i<=+v;i++)tp.push({id:uid(),t:'Chapter '+(st+i),d:false,s:k})}
   else v.split(/\s*[\n;]\s*/).filter(Boolean).forEach(t=>tp.push({id:uid(),t:t.slice(0,140),d:false,s:k}));
   f.reset();save();list();const ni=document.querySelector(`[data-add="${k}"] input`);if(ni)ni.focus()});
-$('secs').addEventListener('change',e=>{const t=e.target,x=cs(cur.id).topics.find(y=>y.id===t.dataset.tk);if(!x)return;const b4=itemLeft(x),w4=x.d;x.d=t.checked;if(x.vids)x.w=t.checked?x.vids:Math.min(x.w||0,x.vids-1);track(cur.id,x,b4,w4);save();
+$('secs').addEventListener('change',e=>{const t=e.target;if(t.dataset.sk){const [tid,vid]=t.dataset.sk.split('|'),x=cs(cur.id).topics.find(y=>y.id===tid),v=x&&x.subs&&x.subs.find(z=>z.id===vid);if(!v)return;const b4=itemLeft(x),w4=x.d;v.d=t.checked;syncSub(x);track(cur.id,x,b4,w4);save();const y=scrollY;list();scrollTo(0,y);if(x.d&&!w4)toast('All videos done, '+x.t.split(':')[0]+' checked ✓ 🎀');return}
+  const x=cs(cur.id).topics.find(y=>y.id===t.dataset.tk);if(!x)return;const b4=itemLeft(x),w4=x.d;x.d=t.checked;if(x.subs){x.subs.forEach(v=>{v.d=t.checked;if(!t.checked)v.p=0});syncSub(x)}else if(x.vids)x.w=t.checked?x.vids:Math.min(x.w||0,x.vids-1);track(cur.id,x,b4,w4);save();
   const y=scrollY;list();scrollTo(0,y);const p=prog(cur.id);
   if(t.checked&&p.d===p.t)toast('100% done with '+cur.sh+'! 🎀')});
 $('secs').addEventListener('click',e=>{const sb=e.target.closest('[data-vw]');if(sb){const [tid,dl]=sb.dataset.vw.split('|'),x=cs(cur.id).topics.find(y=>y.id===tid);if(!x)return;const b4=itemLeft(x),w4=x.d;x.w=Math.max(0,Math.min(x.vids,(x.d?x.vids:x.w||0)+(+dl)));x.d=x.w>=x.vids;track(cur.id,x,b4,w4);save();const y=scrollY;list();scrollTo(0,y);if(x.d)toast('Finished '+x.t.split(':')[0]+' 🎀');return}
+  const sx=e.target.closest('[data-sx]');if(sx){const [tid,vid]=sx.dataset.sx.split('|'),x=cs(cur.id).topics.find(y=>y.id===tid);if(!x||!x.subs)return;const b4=itemLeft(x),w4=x.d;x.subs=x.subs.filter(v=>v.id!==vid);const had=x.subs.length;syncSub(x);if(!had){x.vids=0;x.w=0;x.d=false}track(cur.id,x,b4,w4);save();const y=scrollY;list();scrollTo(0,y);toast('Video removed');return}
   const b=e.target.closest('[data-rm]');if(!b)return;const tp=cs(cur.id).topics,i=tp.findIndex(y=>y.id===b.dataset.rm);if(i<0)return;const [r]=tp.splice(i,1);save();list();
   const el=$('toast');el.innerHTML='Removed <button class="g" style="color:#fff;min-height:30px">Undo</button>';el.classList.add('on');const c=cur;el.querySelector('button').onclick=()=>{cs(c.id).topics.splice(i,0,r);save();if(cur===c)list();el.classList.remove('on')};clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),5000)});
 let nT;$('cnote').addEventListener('input',()=>{$('csv').textContent='Saving…';clearTimeout(nT);const c=cur;nT=setTimeout(()=>{const o=cs(c.id);o.note=$('cnote').value;o.noteAt=Date.now();$('csv').textContent=save()?'Saved ✓':'Could not save on this device'},500)});
@@ -455,9 +479,10 @@ $('sess').addEventListener('click',e=>{const fx=e.target.closest('[data-fx]');if
   else if(b.dataset.sb!==undefined){const w=b.closest('.sadd').querySelector('[data-sw]'),v=w.value.trim();if(!v)return;x.tasks.push({id:uid(),t:v.slice(0,140),d:false})}
   else if(b.dataset.lb!==undefined){const inp=b.closest('.logr').querySelector('[data-lm]'),v=Math.round(+inp.value);if(!(v>=1&&v<=600)){inp.focus();toast('Type the minutes you studied');return}own(selDay);let left=v;const ap=[];VIA='log';
     for(const z of x.tasks){if(left<=0)break;const tp=z.ref&&topicById(x.c,z.ref);if(!tp||tp.d||!tp.dur||!tp.vids)continue;const b4=itemLeft(tp),w4=tp.d,ow=tp.w||0,take=Math.min(left,b4);
+      if(tp.subs){const snap=tp.subs.map(v=>[v.id,v.d?1:0,v.p||0]);let sl=take*60;for(const v of tp.subs){if(sl<=0)break;if(v.d)continue;const r=v.sec-Math.min(v.p||0,v.sec),a=Math.min(r,sl);v.p=(v.p||0)+a;sl-=a;if(v.p>=v.sec-1){v.d=true;v.p=0}}syncSub(tp);track(x.c,tp,b4,w4);ap.push([tp.id,ow,w4,snap]);left-=take;continue}
       tp.w=Math.min(tp.vids,ow+(tp.u?Math.round(take/10):Math.round(take/tp.dur*tp.vids)));if(tp.w===ow&&take>0)tp.w=Math.min(tp.vids,ow+1);tp.d=tp.w>=tp.vids;track(x.c,tp,b4,w4);ap.push([tp.id,ow,w4]);left-=take}
     VIA=null;const mat=[...x.tasks.map(z=>{const tp=z.ref&&topicById(x.c,z.ref);return tp?tp.t:z.t}),...(x.files||[]).map(f=>'File: '+f.name)];S.log.push({day:selDay,c:x.c,m:v,sid:x.id,manual:1,ap,at:Date.now(),mat,goal:x.goal||''});toast('Logged '+hm(v)+(ap.length?' and updated your progress':'')+' ✓')}
-  else if(b.dataset.lu!==undefined){for(let i=S.log.length-1;i>=0;i--)if(S.log[i].sid===x.id){const [g]=S.log.splice(i,1);VIA='undo';(g.ap||[]).forEach(([id,ow,w4])=>{const tp=topicById(g.c,id);if(tp){const b4=itemLeft(tp),d4=tp.d;tp.w=ow;tp.d=w4;track(g.c,tp,b4,d4)}});VIA=null;toast('Removed '+hm(g.m));break}}
+  else if(b.dataset.lu!==undefined){for(let i=S.log.length-1;i>=0;i--)if(S.log[i].sid===x.id){const [g]=S.log.splice(i,1);VIA='undo';(g.ap||[]).forEach(([id,ow,w4,snap])=>{const tp=topicById(g.c,id);if(tp){const b4=itemLeft(tp),d4=tp.d;if(snap&&tp.subs){snap.forEach(([vid,d,p])=>{const v=tp.subs.find(z=>z.id===vid);if(v){v.d=!!d;v.p=p}});syncSub(tp)}else{tp.w=ow;tp.d=w4}track(g.c,tp,b4,d4)}});VIA=null;toast('Removed '+hm(g.m));break}}
   else if(b.dataset.sd!==undefined){arr.splice(arr.indexOf(x),1)}
   else if(b.dataset.ss!==undefined){save();$('tc').value=x.c;$('tm').value=x.len;T.left=0;T.run=false;$('clk').textContent=fmt(x.len*60);go('focus');startT();return}
   else return;
@@ -550,7 +575,7 @@ $('pdf').onclick=async()=>{
     line('Courses',{s:15,b:true,g:6});
     for(const r of A.rows){line(`${r.c.name} (${r.c.code})`,{s:12,b:true});line(r.d?`Exam: ${fd(r.d,{weekday:'long',day:'numeric',month:'long'})}, ${ft(r.d)}${enS(r.c)?'-'+enS(r.c):''}`:'Exam: date not set');
       line(`Progress: ${r.p.d} of ${r.p.t} items (${r.p.p}%)${r.V.tot?` | Video: ${hm(r.V.done)} of ${hm(r.V.tot)} watched, ${hm(r.V.left)} left`:''} | Status: ${{ok:'On track',mid:'Tight',bad:'Behind',done:'Exam done'}[r.st]}${r.extra?`, add ${hm(r.extra)} a day`:''}`);bar(r.p.p);
-      for(const [k,title] of SEC(r.c.id)){const keys=SEC(r.c.id).map(z=>z[0]),it=cs(r.c.id).topics.filter(x=>(keys.includes(x.s)?x.s:'new')===k);if(!it.length)continue;line(title+':',{b:true,x:10});it.forEach(x=>line(`[${x.d?'x':' '}] ${x.t}${x.dur?` (${x.d?'done':hm(itemLeft(x))+' left of '+hm(x.dur)})`:''}`,{x:20}))}
+      for(const [k,title] of SEC(r.c.id)){const keys=SEC(r.c.id).map(z=>z[0]),it=cs(r.c.id).topics.filter(x=>(keys.includes(x.s)?x.s:'new')===k);if(!it.length)continue;line(title+':',{b:true,x:10});it.forEach(x=>{line(`[${x.d?'x':' '}] ${x.t}${x.dur?` (${x.d?'done':hm(itemLeft(x))+' left of '+hm(x.dur)})`:''}`,{x:20});(x.subs||[]).forEach(v=>line(`   [${v.d?'x':' '}] ${v.t} (${fsec(v.sec)}${!v.d&&v.p>0?', '+fsec(v.sec-v.p)+' left':''})`,{x:30}))})}
       const nt=cs(r.c.id).note;if(nt){line('Notes:',{b:true,x:10});line(nt,{x:20})}y+=8}
     line('Study sessions',{s:15,b:true,g:6});
     const dayKeys=[...new Set([...Object.keys(S.days),...dayList().map(key)])].sort();
@@ -629,7 +654,7 @@ function route(){
 }
 addEventListener('hashchange',route);route();
 addEventListener('visibilitychange',()=>{if(!document.hidden&&!location.hash.startsWith('#c-'))route()});
-const APPV=27;
+const APPV=28;
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})});setInterval(()=>reg.update().catch(()=>{}),15*60e3)}).catch(()=>{});
   let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl||!navigator.serviceWorker.controller)return;rl=true;save();location.reload()})}
 $('upd').onclick=async()=>{const b=$('upd');b.textContent='Checking…';try{const r=await navigator.serviceWorker?.getRegistration();if(r)await r.update();if(window.caches){const k=await caches.keys();await Promise.all(k.map(x=>caches.delete(x)))}}catch(e){}save();location.reload()};
