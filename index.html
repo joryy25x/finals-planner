@@ -88,7 +88,7 @@ textarea{width:100%;min-height:160px;border:2px solid var(--line);border-radius:
 .im .mini{flex:1 1 80px;margin:0}
 ul.tp li{flex-wrap:wrap}
 .add .o{flex:0 1 92px}
-ul.subs{margin:-4px 0 6px 38px;flex-basis:100%;border-left:2.5px solid var(--soft);padding-left:10px}ul.subs li{border-bottom-style:dotted}ul.subs label{min-height:40px;gap:10px;font-size:14px}ul.subs input{width:22px;height:22px}.vt2{font-style:normal;font-size:12.5px;font-weight:700;color:var(--mute);white-space:nowrap}
+ul.subs{margin:-4px 0 6px 38px;flex-basis:100%;border-left:2.5px solid var(--soft);padding-left:10px}ul.subs li{border-bottom-style:dotted}ul.subs label{min-height:40px;gap:10px;font-size:14px}ul.subs input{width:22px;height:22px}.vl{display:inline-grid;place-items:center;min-width:32px;min-height:32px;padding:0;border-radius:10px;background:var(--top);text-decoration:none;font-size:14px;margin-left:4px}button.vl{background:transparent}.vt2{font-style:normal;font-size:12.5px;font-weight:700;color:var(--mute);white-space:nowrap}
 details.av{flex-basis:100%;margin:0 0 8px 38px}details.av summary{cursor:pointer;color:var(--deep);font-weight:800;font-size:13px;padding:4px 0;list-style:none}details.av summary::-webkit-details-marker{display:none}details.av .add{margin-top:6px}
 a.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;background:var(--soft);color:var(--ink);font-weight:700;text-decoration:none}a.btn.p{background:var(--deep);color:#fff}
 .chips{display:flex;gap:8px;overflow-x:auto;margin:4px -18px 12px;padding:4px 18px;scroll-snap-type:x proximity}
@@ -269,7 +269,7 @@ const uid=()=>Math.random().toString(36).slice(2,9);
 const SEED={
 emb:[['emb-c13','Class 13: UART (H)',105,15,'new'],['emb-c14','Class 14: I2C & SPI',93,9,'new'],['emb-r1a','Go over first exam notes',0,0,'r1'],['emb-r1b','Solve first exam past papers',0,0,'r1'],['emb-r2a','Go over second exam notes',0,0,'r2'],['emb-r2b','Solve second exam past papers',0,0,'r2']],
 prob:[['prob-c6','Chapter 6: Descriptive Statistics',186,9,'new'],['prob-c7','Chapter 7: Point Estimation of Parameters & Sampling Distributions',140,8,'new'],['prob-c8','Chapter 8: Confidence Level',99,3,'new'],['prob-c9','Chapter 9: Hypothesis Testing',204,5,'new'],['prob-fr','Final Review',377,5,'new'],['prob-r1a','Go over first exam notes',0,0,'r1'],['prob-r1b','Solve first exam past papers',0,0,'r1'],['prob-r2a','Go over second exam notes',0,0,'r2'],['prob-r2b','Solve second exam past papers',0,0,'r2']],
-db:[['db-c11','Chapter 11',0,0,'new'],['db-c14','Chapter 14',0,0,'new'],['db-c16','Chapter 16',0,0,'new'],['db-c17','Chapter 17',0,0,'new'],['db-c24','Chapter 24',0,0,'new'],['db-r1','Chapter 1',0,0,'r1'],['db-r2','Chapter 2',0,0,'r1'],['db-r3','Chapter 3',0,0,'r1'],['db-r4','Chapter 4',0,0,'r1'],['db-r5','Chapter 5',0,0,'r1'],['db-r6','Chapter 6',0,0,'r1'],['db-r7','Chapter 7',0,0,'r1'],['db-r8','Chapter 8',0,0,'r1']],
+db:[['db-c10','Chapter 10',0,0,'new'],['db-c11','Chapter 11',0,0,'new'],['db-c14','Chapter 14: Normalization',0,0,'new'],['db-c16','Chapter 16: Disk Storage',0,0,'new'],['db-c17','Chapter 17: Indexing',0,0,'new'],['db-c24','Chapter 24',0,0,'new'],['db-r1','Chapter 1',0,0,'r1'],['db-r2','Chapter 2',0,0,'r1'],['db-r3','Chapter 3',0,0,'r1'],['db-r4','Chapter 4',0,0,'r1'],['db-r5','Chapter 5',0,0,'r1'],['db-r6','Chapter 6',0,0,'r1'],['db-r7','Chapter 7',0,0,'r1'],['db-r8','Chapter 8',0,0,'r1']],
 circ:[['circ-c15','Chapter 15',34,0,'new'],['circ-c16a','Chapter 16, part one',106,0,'new'],['circ-c16b','Chapter 16, part two',128,0,'new'],['circ-c17','Chapter 17',81,0,'new'],['circ-c18','Chapter 18',95,0,'new'],['circ-r1a','Go over first exam notes',0,0,'r1'],['circ-r1b','Solve first exam past papers',0,0,'r1'],['circ-r2a','Go over second exam notes',0,0,'r2'],['circ-r2b','Solve second exam past papers',0,0,'r2']]};
 S.seeded=S.seeded||{};
 for(const [cid,items] of Object.entries(SEED)){if(S.seeded[cid])continue;S.c[cid]=S.c[cid]||{topics:[]};const tp=S.c[cid].topics;
@@ -282,6 +282,9 @@ const VSEED={
 'prob-fr':[['Introduction','7:00'],['Exam 1: Mock Exam 2','1:50:19'],['Exam 2: Past Exam 2','1:33:40'],['Exam 3: Fall 2022 2','1:23:58'],['Exam 4: Spring 2024','1:22:28']],
 'emb-c13':[['1. Introduction','2:06'],['2. Serial Communication','7:15'],['3. Parallel Communication','9:44'],['4. Transferring Data','7:08'],['5. Synchronous & Asynchronous Data Communication','8:28'],['6. Transmission Modes','13:38'],['7. Asynchronous Data Transfer Protocol','8:25'],['8. Example on Transmitting','9:08'],['9. Data Frame','13:37'],['10. Parity & Error Detection','10:49'],['11. Examples 1 & 2 on Parity','3:19'],['12. Connecting to PC','1:26'],['13. Baud Rate','1:47'],['14. Example 3','2:22'],['15. PQ','6:37']],
 'emb-c14':[['1. Inter Integrated Circuit','9:22'],['2. Notes on Inter Integrated Circuit','6:16'],['3. Inter Integrated Circuit Protocol (1)','16:52'],['4. Inter Integrated Circuit Protocol (2)','13:53'],['5. Sending Data to I2C Slave via Polling','14:44'],['6. Receiving Data from I2C Slave via Polling','12:28'],['7. I2C & Interrupts','4:11'],['8. SPI','9:21'],['9. Data Exchange in SPI','6:33']],
+'db-c14':[['Full Lecture','1:20:04']],
+'db-c16':[['Part 1','1:25:50'],['Part 2','56:07'],['Part 3','45:14'],['Part 4','51:57'],['Part 5','37:18']],
+'db-c17':[['Part 1','33:00'],['Part 2','1:04:05'],['Part 3','50:10'],['Part 4','1:09:07']],
 'circ-c15':[['Chap 15 A (video)','13:00'],['Chap 15 B (video)','21:00']],
 'circ-c16a':[['Chap 16 Part 1 (video)','106:00']],
 'circ-c16b':[['Chap 16 Part 2 (video)','128:00']],
@@ -291,9 +294,12 @@ const psec=v=>{if(/^pdf$/i.test(String(v).trim()))return 0;const m=String(v).tri
 const fsec=t=>{t=Math.max(0,Math.round(t));const h=Math.floor(t/3600),m=Math.floor(t%3600/60),q=String(t%60).padStart(2,'0');return h?h+':'+String(m).padStart(2,'0')+':'+q:m+':'+q};
 const sw=x=>x.subs.reduce((a,v)=>a+(v.d?v.sec:Math.min(v.p||0,v.sec)),0)/60;
 const syncSub=x=>{if(!x.subs||!x.subs.length){delete x.subs;return}x.dur=x.subs.reduce((a,v)=>a+v.sec,0)/60;x.vids=x.subs.length;delete x.u;x.w=x.subs.filter(v=>v.d).length;x.d=x.w===x.vids};
+const VURL={};
+if(!S.seeded.db2&&S.c.db){S.seeded.db2=1;const tp=S.c.db.topics;if(!tp.some(x=>x.id==='db-c10')){const i=tp.findIndex(x=>x.id==='db-c11');tp.splice(i<0?0:i,0,{id:'db-c10',t:'Chapter 10',d:false,s:'new'})}
+  [['db-c14','Chapter 14: Normalization'],['db-c16','Chapter 16: Disk Storage'],['db-c17','Chapter 17: Indexing']].forEach(([id,t])=>{const x=tp.find(y=>y.id===id);if(x&&x.t==='Chapter '+id.slice(4))x.t=t})}
 for(const [cid,arr] of Object.entries(SEED))for(const [id] of arr){if(!VSEED[id]||(S.seeded['v:'+id]))continue;const x=(S.c[cid]&&S.c[cid].topics||[]).find(y=>y.id===id);S.seeded['v:'+id]=1;if(!x||x.subs)continue;
   const L=VSEED[id],n=x.d?L.length:x.u?0:Math.min(x.w||0,L.length);let wm=x.u&&!x.d?Math.min((x.w||0)*10,x.dur||0)*60:0;
-  x.subs=L.map(([t,tm],i)=>{const v={id:id+'-v'+i,t,sec:psec(tm),d:i<n};if(tm==='pdf')v.f=1;else if(wm>0){const a=Math.min(wm,v.sec);wm-=a;if(a>=v.sec)v.d=true;else v.p=a}return v});syncSub(x)}
+  x.subs=L.map(([t,tm],i)=>{const v={id:id+'-v'+i,t,sec:psec(tm),d:i<n};if(VURL[v.id])v.url=VURL[v.id];if(cid==='db')v.q='محمد الدسوقي '+x.t+' '+t;if(tm==='pdf')v.f=1;else if(wm>0){const a=Math.min(wm,v.sec);wm-=a;if(a>=v.sec)v.d=true;else v.p=a}return v});syncSub(x)}
 if(!S.seeded.nopdf){S.seeded.nopdf=1;Object.values(S.c).forEach(o=>(o.topics||[]).forEach(x=>{if(x.subs&&x.subs.some(v=>v.f)){x.subs=x.subs.filter(v=>!v.f);const w4=x.d;syncSub(x);if(!x.subs){x.d=w4}}}))}
 const save=q=>{if(!q)S.upd=Date.now();try{localStorage.setItem(LK,JSON.stringify(S));if(!q&&window.syncPush)syncPush();return true}catch(e){return false}};
 save(true);
@@ -360,7 +366,7 @@ function course(id){
 }
 const addvHTML=(x,lbl)=>`<details class="av"><summary>${lbl}</summary><form class="add" data-addv="${x.id}"><input name="t" placeholder="Video name" aria-label="Video name" autocomplete="off"><input name="m" class="o" placeholder="12:34" aria-label="Video length, like 12:34 or 1:02:30" autocomplete="off"><button class="p">Add</button></form><div class="note">Time like 12:34 or 1:02:30. Paste many lines as "name 12:34" to add them all.</div></details>`;
 const subsHTML=x=>{const dn=x.subs.filter(v=>v.d).length,L=itemLeft(x),pp=x.dur?Math.round((x.dur-L)/x.dur*100):0;return `<div class="im" style="flex-basis:100%"><span class="st" style="padding:6px 12px"><b>${dn}/${x.subs.length} ${x.subs.some(v=>v.f)?'items':'videos'}</b></span><span>${hm(L)} left of ${hm(x.dur)}</span><div class="mini"><div style="width:${x.d?100:pp}%"></div></div></div>
-  <ul class="tp subs">${x.subs.map(v=>{const pl=!v.d&&v.p>0?v.sec-Math.min(v.p,v.sec):0;return `<li class="${v.d?'d':''}"><label><input type="checkbox" data-sk="${x.id}|${v.id}" ${v.d?'checked':''}><span>${esc(v.t)}</span></label><em class="vt2">${v.f?'PDF':fsec(v.sec)}${pl?` · ${fsec(pl)} left`:''}</em><button class="g" data-sx="${x.id}|${v.id}" aria-label="Remove video ${esc(v.t)}">✕</button></li>`}).join('')}</ul>${addvHTML(x,'＋ Add a video')}`};
+  <ul class="tp subs">${x.subs.map(v=>{const pl=!v.d&&v.p>0?v.sec-Math.min(v.p,v.sec):0;return `<li class="${v.d?'d':''}"><label><input type="checkbox" data-sk="${x.id}|${v.id}" ${v.d?'checked':''}><span>${esc(v.t)}</span></label><em class="vt2">${v.f?'PDF':fsec(v.sec)}${pl?` · ${fsec(pl)} left`:''}</em>${v.url||v.q?`<a class="vl" href="${esc(v.url||'https://www.youtube.com/results?search_query='+encodeURIComponent(v.q))}" target="_blank" rel="noopener" aria-label="${v.url?'Open video':'Find video on YouTube'}" title="${v.url?'Open video':'Find on YouTube'}">${v.url?'▶':'🔎'}</a>`:''}<button class="g vl" data-su="${x.id}|${v.id}" aria-label="${v.url?'Change':'Add'} link for ${esc(v.t)}" title="Paste link">🔗</button><button class="g" data-sx="${x.id}|${v.id}" aria-label="Remove video ${esc(v.t)}">✕</button></li>`}).join('')}</ul>${addvHTML(x,'＋ Add a video')}`};
 function list(){
   const id=cur.id,tp=cs(id).topics,p=prog(id);
   $('cc').textContent=p.t?p.d+' of '+p.t+' done':'No items yet';
@@ -387,6 +393,7 @@ $('secs').addEventListener('change',e=>{const t=e.target;if(t.dataset.sk){const 
   const y=scrollY;list();scrollTo(0,y);const p=prog(cur.id);
   if(t.checked&&p.d===p.t)toast('100% done with '+cur.sh+'! 🎀')});
 $('secs').addEventListener('click',e=>{const sb=e.target.closest('[data-vw]');if(sb){const [tid,dl]=sb.dataset.vw.split('|'),x=cs(cur.id).topics.find(y=>y.id===tid);if(!x)return;const b4=itemLeft(x),w4=x.d;x.w=Math.max(0,Math.min(x.vids,(x.d?x.vids:x.w||0)+(+dl)));x.d=x.w>=x.vids;track(cur.id,x,b4,w4);save();const y=scrollY;list();scrollTo(0,y);if(x.d)toast('Finished '+x.t.split(':')[0]+' 🎀');return}
+  const su=e.target.closest('[data-su]');if(su){const [tid,vid]=su.dataset.su.split('|'),x=cs(cur.id).topics.find(y=>y.id===tid),v=x&&x.subs&&x.subs.find(z=>z.id===vid);if(!v)return;const u=prompt('Paste the video link for "'+v.t+'" (leave empty to remove):',v.url||'');if(u===null)return;const t=u.trim();if(t&&!/^https?:\/\//i.test(t)){toast('That doesn\'t look like a link');return}if(t)v.url=t.slice(0,500);else delete v.url;save();const y=scrollY;list();scrollTo(0,y);toast(t?'Link saved ✓':'Link removed');return}
   const sx=e.target.closest('[data-sx]');if(sx){const [tid,vid]=sx.dataset.sx.split('|'),x=cs(cur.id).topics.find(y=>y.id===tid);if(!x||!x.subs)return;const b4=itemLeft(x),w4=x.d;x.subs=x.subs.filter(v=>v.id!==vid);const had=x.subs.length;syncSub(x);if(!had){x.vids=0;x.w=0;x.d=false}track(cur.id,x,b4,w4);save();const y=scrollY;list();scrollTo(0,y);toast('Video removed');return}
   const b=e.target.closest('[data-rm]');if(!b)return;const tp=cs(cur.id).topics,i=tp.findIndex(y=>y.id===b.dataset.rm);if(i<0)return;const [r]=tp.splice(i,1);save();list();
   const el=$('toast');el.innerHTML='Removed <button class="g" style="color:#fff;min-height:30px">Undo</button>';el.classList.add('on');const c=cur;el.querySelector('button').onclick=()=>{cs(c.id).topics.splice(i,0,r);save();if(cur===c)list();el.classList.remove('on')};clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),5000)});
@@ -661,7 +668,7 @@ function route(){
 }
 addEventListener('hashchange',route);route();
 addEventListener('visibilitychange',()=>{if(!document.hidden&&!location.hash.startsWith('#c-'))route()});
-const APPV=30;
+const APPV=31;
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})});setInterval(()=>reg.update().catch(()=>{}),15*60e3)}).catch(()=>{});
   let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl||!navigator.serviceWorker.controller)return;rl=true;save();location.reload()})}
 $('upd').onclick=async()=>{const b=$('upd');b.textContent='Checking…';try{const r=await navigator.serviceWorker?.getRegistration();if(r)await r.update();if(window.caches){const k=await caches.keys();await Promise.all(k.map(x=>caches.delete(x)))}}catch(e){}save();location.reload()};
