@@ -122,6 +122,7 @@ a.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;bord
 .tabs{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:2px solid var(--soft);display:flex;justify-content:space-around;padding:6px 0 calc(6px + env(safe-area-inset-bottom));z-index:5}
 .tabs a{flex:1;text-align:center;color:var(--mute);text-decoration:none;font-weight:800;font-size:13px;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:52px;justify-content:center}
 .tabs a.on{color:var(--deep)}
+.tabs a{font-size:12px}.cheer{margin-top:12px;background:#fff;border-radius:18px;padding:12px 16px;font-weight:700;line-height:1.6;color:var(--ink);box-shadow:0 4px 14px #f48fb122;font-size:15px}
 .tabs svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .day{display:grid;grid-template-columns:92px minmax(0,1fr) 34px;gap:10px;align-items:center;min-height:42px;font-size:14px}
 .day .dl{font-weight:800}.day.exd .dl{color:var(--deep)}
@@ -219,6 +220,21 @@ dialog label{display:grid;gap:4px;font-weight:700}
   </div>
 </main>
 
+<main id="v-today" class="view">
+  <header><div class="w"><div class="hi" id="tdate">Today</div><h1 class="big">Daily planner</h1>
+    <div class="cheer" id="cheer" dir="rtl"></div></div></header>
+  <div class="w">
+    <div class="box"><div class="ov" style="display:flex;gap:16px;align-items:center"><div class="ring"><svg viewBox="0 0 100 100"><circle class="b" cx="50" cy="50" r="42"/><circle class="f" cx="50" cy="50" r="42" pathLength="100" style="stroke-dasharray:100;stroke-dashoffset:100" id="trg"/></svg><span id="tpc">0%</span></div>
+      <div style="flex:1"><h2 style="margin:0">Today's study</h2><div id="thr" style="font-weight:800;font-size:17px;margin-top:2px"></div><div class="note" id="tleft"></div></div></div>
+      <div class="note" style="margin-top:10px">Hours count the minutes you log or time in Sessions and Focus, or the video time you tick, whichever is more.</div></div>
+    <div class="box"><div class="sh"><h2>Today's progress</h2><span class="k" id="tdp">0%</span></div><div class="mini"><div id="tdb" style="width:0"></div></div><div class="note" id="tdn" style="margin-top:6px"></div></div>
+    <div class="box"><h2 style="margin:0 0 4px">To-do list for today</h2><p class="note" style="margin:0 0 6px">Your own tasks, plus the tasks from today's study sessions.</p>
+      <ul class="tp" id="ttodo"></ul>
+      <form class="add" id="tadd"><input name="t" placeholder="Add a task for today" aria-label="Add a task for today" autocomplete="off"><button class="p">Add</button></form></div>
+    <div class="box"><h2 style="margin:0 0 6px">Today's sessions</h2><div id="tses"></div><div class="row" style="margin-top:10px"><a class="btn" href="#plan">Open Sessions</a></div></div>
+  </div>
+</main>
+
 <main id="v-focus" class="view">
   <header><div class="w"><div class="hi">Focus</div><h1 class="big">Study timer</h1></div></header>
   <div class="w">
@@ -236,6 +252,7 @@ dialog label{display:grid;gap:4px;font-weight:700}
   <a href="#home" data-t="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Exams</a>
   <a href="#plan" data-t="plan"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Sessions</a>
   <a href="#stats" data-t="stats"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Insights</a>
+  <a href="#today" data-t="today"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 9l2 2 4-4M8 16h8"/></svg>Today</a>
   <a href="#focus" data-t="focus"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>Focus</a>
 </nav>
 
@@ -656,19 +673,38 @@ function syncUI(){const el=$('syncui');if(!el)return;
 }
 syncUI();if(SY){syncPull()}
 addEventListener('visibilitychange',()=>{if(!document.hidden)syncPull()});setInterval(()=>{if(!document.hidden)syncPull()},45e3);
+// ---------- daily planner
+const CHEERS=['كل دقيقة تذاكرينها اليوم تقربك من النجاح، كملي يا بطلة 🎀','خطوة صغيرة كل يوم تصنع فرق كبير. ابدئي بأول مهمة الحين 💪','أنتِ أقوى من التعب، وتعبك اليوم راحتك بكرة 🌸','ما يهم تكونين مثالية، المهم تكونين مستمرة ✨','ركزي على مهمة وحدة الحين، والباقي يجي وراها 💖','النجاح مو صدفة، هو مجهودك اليومي. فخورة فيك 🌷','اشربي ماي، خذي نفس عميق، ويلا نكمل 💧','كل فيديو تخلصينه يقربك خطوة من النهاية 🎬','تذكري ليش بديتي، أنتِ قدها وقدود 🌟','اليوم فرصة جديدة. سوي اللي تقدرين عليه وكوني فخورة بنفسك 💗','العقل اللي يتعب اليوم ينجح بكرة 📚','ساعة تركيز أحسن من ثلاث ساعات تشتت. يلا نبدأ ⏱️','كل صح تحطينه في القائمة إنجاز، احتفلي فيه 🎉','الامتحانات أيام وتعدي، وتعبك ما راح يضيع 🤍','آمني بنفسك، أنتِ تعرفين أكثر مما تتوقعين 🌈'];
+let cheerI=-1;const newCheer=()=>{let i;do{i=Math.floor(Math.random()*CHEERS.length)}while(i===cheerI&&CHEERS.length>1);cheerI=i};newCheer();
+let hidAt=0;addEventListener('visibilitychange',()=>{if(document.hidden)hidAt=Date.now();else if(hidAt&&Date.now()-hidAt>5*60e3){newCheer();if(location.hash==='#today')$('cheer').textContent=CHEERS[cheerI]}});
+const tdoneMin=k=>{const f=mins(x=>x.day===k),v=Math.max(0,S.prog.filter(x=>x.day===k).reduce((a,x)=>a+x.m,0));return Math.max(f,v)};
+function today(){const k=key(new Date()),g=S.hpd*60,dn=tdoneMin(k),hp=Math.min(100,Math.round(dn/g*100));
+  $('tdate').textContent=fd(new Date(),{weekday:'long',day:'numeric',month:'long'});$('cheer').textContent=CHEERS[cheerI];
+  $('thr').textContent=hm(dn)+' of '+S.hpd+'h done';$('tleft').textContent=dn>=g?'Goal reached today! 🎉':hm(g-dn)+' left to reach your '+S.hpd+'h goal';$('tpc').textContent=hp+'%';
+  S.todo=S.todo||{};const own2=S.todo[k]||[],ses=getDay(k),st=[];ses.forEach(x=>{const c=C.find(z=>z.id===x.c);x.tasks.forEach(t=>{const tp=t.ref&&topicById(x.c,t.ref);st.push({sid:x.id,id:t.id,t:tp?tp.t:t.t,d:!!t.d,c:c?c.sh:''})})});
+  const tot=own2.length+st.length,dd2=own2.filter(x=>x.d).length+st.filter(x=>x.d).length,tp2=tot?dd2/tot*100:0,dp=Math.round((hp+(tot?tp2:hp))/2);
+  $('tdp').textContent=dp+'%';$('tdn').textContent=`${dd2} of ${tot} task${tot===1?'':'s'} done · ${hp}% of study hours`;
+  $('ttodo').innerHTML=own2.map(x=>`<li class="${x.d?'d':''}"><label><input type="checkbox" data-td="${x.id}" ${x.d?'checked':''}><span>${esc(x.t)}</span></label><button class="g" data-tx="${x.id}" aria-label="Remove ${esc(x.t)}">✕</button></li>`).join('')+st.map(x=>`<li class="${x.d?'d':''}"><label><input type="checkbox" data-ts="${x.sid}|${x.id}" ${x.d?'checked':''}><span>${esc(x.t)} <small class="note">· ${esc(x.c)} session</small></span></label></li>`).join('')||'<li class="empty">No tasks yet. Add one below.</li>';
+  $('tses').innerHTML=ses.length?ses.map((x,i)=>{const c=C.find(z=>z.id===x.c),sm=mins(l=>l.sid===x.id);return `<div class="pl" style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1.5px dashed var(--line)"><span><b>${i+1}. ${esc(c?c.sh:'')}</b>${x.goal?' · '+esc(x.goal):''}</span><span class="note" style="white-space:nowrap">${sm?hm(sm)+' / ':''}${hm(x.len)}</span></div>`}).join(''):'<p class="note">No sessions planned for today.</p>';
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{$('trg').style.strokeDashoffset=100-hp;$('tdb').style.width=dp+'%'}))}
+$('tadd').addEventListener('submit',e=>{e.preventDefault();const v=e.target.elements.t.value.trim();if(!v)return;const k=key(new Date());S.todo=S.todo||{};(S.todo[k]=S.todo[k]||[]).push({id:uid(),t:v.slice(0,140),d:false});e.target.reset();save();today();e.target.elements.t.focus()});
+$('ttodo').addEventListener('change',e=>{const t=e.target,k=key(new Date());if(t.dataset.td){const x=(S.todo[k]||[]).find(z=>z.id===t.dataset.td);if(!x)return;x.d=t.checked}
+  else if(t.dataset.ts){const [sid,tid]=t.dataset.ts.split('|'),x=own(k).find(z=>z.id===sid),z=x&&x.tasks.find(q=>q.id===tid);if(!z)return;z.d=t.checked}else return;
+  if(t.checked)toast('Nice! ✓');save();today()});
+$('ttodo').addEventListener('click',e=>{const b=e.target.closest('[data-tx]');if(!b)return;const k=key(new Date());S.todo[k]=(S.todo[k]||[]).filter(z=>z.id!==b.dataset.tx);save();today()});
 // ---------- routing
 function go(h){location.hash=h}
 function route(){
   const h=location.hash.slice(1)||'home';
-  const v=h.startsWith('c-')?'course':['plan','focus','stats'].includes(h)?h:'home';
+  const v=h.startsWith('c-')?'course':['plan','focus','stats','today'].includes(h)?h:'home';
   document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));
   document.querySelectorAll('.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.t===v||(v==='course'&&a.dataset.t==='home')));
-  if(v==='home')home();if(v==='course')course(h.slice(2));if(v==='plan')planV();if(v==='focus')hist();if(v==='stats')stats();
+  if(v==='home')home();if(v==='course')course(h.slice(2));if(v==='plan')planV();if(v==='focus')hist();if(v==='stats')stats();if(v==='today')today();
   window.scrollTo(0,0);
 }
 addEventListener('hashchange',route);route();
 addEventListener('visibilitychange',()=>{if(!document.hidden&&!location.hash.startsWith('#c-'))route()});
-const APPV=31;
+const APPV=32;
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})});setInterval(()=>reg.update().catch(()=>{}),15*60e3)}).catch(()=>{});
   let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl||!navigator.serviceWorker.controller)return;rl=true;save();location.reload()})}
 $('upd').onclick=async()=>{const b=$('upd');b.textContent='Checking…';try{const r=await navigator.serviceWorker?.getRegistration();if(r)await r.update();if(window.caches){const k=await caches.keys();await Promise.all(k.map(x=>caches.delete(x)))}}catch(e){}save();location.reload()};
