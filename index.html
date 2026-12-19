@@ -123,7 +123,7 @@ a.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;bord
 .tabs a{flex:1;text-align:center;color:var(--mute);text-decoration:none;font-weight:800;font-size:13px;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:52px;justify-content:center}
 .tabs a.on{color:var(--deep)}
 .pin[hidden]{display:none}.pin{cursor:pointer;float:right;position:relative;width:150px;max-width:44%;min-height:0;margin:2px 0 10px 12px;padding:22px 12px 12px;background:#ffd1e3;color:var(--ink);border-radius:4px 4px 18px 4px;box-shadow:0 8px 16px #5b2a4526;transform:rotate(3deg);text-align:left;font:700 14px/1.35 Nunito,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}.pin::before{content:'';position:absolute;top:-9px;left:50%;width:58px;height:20px;margin-left:-29px;background:#ffffffb3;border-radius:3px;transform:rotate(-4deg)}.pin span{display:-webkit-box;-webkit-line-clamp:7;-webkit-box-orient:vertical;overflow:hidden}
-.tabs a{font-size:12px}.cheer{margin-top:12px;background:#fff;border-radius:18px;padding:12px 16px;font-weight:700;line-height:1.6;color:var(--ink);box-shadow:0 4px 14px #f48fb122;font-size:15px}
+.tabs a{font-size:11.5px}.wg{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1.5px dashed var(--line)}.wg:last-child{border-bottom:0}.wg .dot{width:12px;height:12px;border-radius:50%;flex:none;margin-top:6px}.wg .bd{flex:1;min-width:0}.wg .gt{font-weight:800}.wg.dn .gt{text-decoration:line-through;color:var(--mute)}.wg input[type=range]{width:100%;accent-color:var(--deep);min-height:0;padding:0;border:0;height:28px}.wg .pr{display:flex;align-items:center;gap:10px}.wg .pr b{min-width:42px;text-align:right;color:var(--deep)}.wday{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;align-items:end;height:130px;margin-top:6px}.wday div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:11px;font-weight:800;color:var(--mute);cursor:pointer}.wday i{display:block;width:70%;background:linear-gradient(var(--pink),var(--deep));border-radius:8px 8px 3px 3px;min-height:3px}.wday .bk{width:70%;flex:1;display:flex;align-items:flex-end;background:var(--soft);border-radius:8px 8px 3px 3px;margin-bottom:4px}.cheer{margin-top:12px;background:#fff;border-radius:18px;padding:12px 16px;font-weight:700;line-height:1.6;color:var(--ink);box-shadow:0 4px 14px #f48fb122;font-size:15px}
 .tabs svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .day{display:grid;grid-template-columns:92px minmax(0,1fr) 34px;gap:10px;align-items:center;min-height:42px;font-size:14px}
 .day .dl{font-weight:800}.day.exd .dl{color:var(--deep)}
@@ -242,6 +242,16 @@ dialog label{display:grid;gap:4px;font-weight:700}
   </div>
 </main>
 
+<main id="v-week" class="view">
+  <header><div class="w"><div class="hi">Finals week · 20–26 December</div><h1 class="big">Weekly planner</h1>
+    <div class="chips" id="wkc"></div>
+    <div id="wkh"></div></div></header>
+  <div class="w">
+    <div class="box" id="wkd"></div>
+    <div class="box"><h2 style="margin:0 0 8px">Whole week</h2><div id="wko"></div></div>
+  </div>
+</main>
+
 <main id="v-focus" class="view">
   <header><div class="w"><div class="hi">Focus</div><h1 class="big">Study timer</h1></div></header>
   <div class="w">
@@ -259,6 +269,7 @@ dialog label{display:grid;gap:4px;font-weight:700}
   <a href="#home" data-t="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Exams</a>
   <a href="#plan" data-t="plan"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Sessions</a>
   <a href="#stats" data-t="stats"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Insights</a>
+  <a href="#week" data-t="week"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4M7 14h2M11 14h2M15 14h2M7 17h2M11 17h2"/></svg>Week</a>
   <a href="#today" data-t="today"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 9l2 2 4-4M8 16h8"/></svg>Today</a>
   <a href="#focus" data-t="focus"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>Focus</a>
 </nav>
@@ -771,19 +782,45 @@ $('aif').addEventListener('submit',async e=>{e.preventDefault();const q=$('ait')
       const j=await r.json(),c=j.candidates&&j.candidates[0],parts=c&&c.content&&c.content.parts||[];ans=parts.map(p=>p.text||'').join('').trim();const fc=parts.filter(p=>p.functionCall&&p.functionCall.name==='set_done');if(fc.length){const done=fc.flatMap(p=>aiApply((p.functionCall.args||{}).items));ans=(done.length?'Done! I updated your checklist:\n'+done.map(x=>'- '+x).join('\n'):'I couldn\'t find those items. Could you tell me the exact chapter or video?')+(ans?'\n\n'+ans:'')}if(!ans){err='empty';continue}break}catch(x){err='net';break}}
   if(ans)AH.push({r:'model',t:ans});else{AH.pop();$('ait').value=q;toast(err==='limit'?'Free limit reached for now. Try again later.':err==='key'?'Your key stopped working. Remove it and add a new one.':err==='net'?'No internet connection':'Google is busy. Try again in a moment.')}
   abusy=false;aiDraw()});
+// ---------- weekly planner
+const WSEED=[{"id": "wk0", "day": "2026-12-20", "c": "circ", "t": "Ch. 16 Part 2", "vm": 128, "sm": 165, "p": 0}, {"id": "wk1", "day": "2026-12-20", "c": "emb", "t": "Class 13, UART", "vm": 106, "sm": 135, "p": 0}, {"id": "wk2", "day": "2026-12-20", "c": "db", "t": "Ch. 16 Disk Storage, Parts 1–2", "vm": 142, "sm": 165, "p": 0}, {"id": "wk3", "day": "2026-12-21", "c": "prob", "t": "Solve Abdulrahim’s Ch. 6 questions", "vm": 0, "sm": 60, "p": 0}, {"id": "wk4", "day": "2026-12-21", "c": "prob", "t": "Solve Abdulrahim’s Ch. 7 questions", "vm": 0, "sm": 90, "p": 0}, {"id": "wk5", "day": "2026-12-21", "c": "db", "t": "Finish Ch. 16 Disk Storage, Parts 3–5", "vm": 134, "sm": 150, "p": 0}, {"id": "wk6", "day": "2026-12-21", "c": "db", "t": "Ch. 17 Indexing, Parts 1–2", "vm": 97, "sm": 120, "p": 0}, {"id": "wk7", "day": "2026-12-22", "c": "emb", "t": "Class 14, I2C and SPI", "vm": 94, "sm": 120, "p": 0}, {"id": "wk8", "day": "2026-12-22", "c": "circ", "t": "Ch. 15", "vm": 34, "sm": 50, "p": 0}, {"id": "wk9", "day": "2026-12-22", "c": "circ", "t": "Ch. 17", "vm": 81, "sm": 130, "p": 0}, {"id": "wk10", "day": "2026-12-23", "c": "prob", "t": "Ch. 8 Confidence intervals", "vm": 99, "sm": 135, "p": 0}, {"id": "wk11", "day": "2026-12-23", "c": "db", "t": "Finish Ch. 17 Indexing, Parts 3–4", "vm": 119, "sm": 150, "p": 0}, {"id": "wk12", "day": "2026-12-24", "c": "emb", "t": "Review Midterm 1 notes", "vm": 0, "sm": 120, "p": 0}, {"id": "wk13", "day": "2026-12-24", "c": "emb", "t": "Solve Midterm 1 papers", "vm": 0, "sm": 120, "p": 0}, {"id": "wk14", "day": "2026-12-24", "c": "circ", "t": "Ch. 18", "vm": 95, "sm": 120, "p": 0}, {"id": "wk15", "day": "2026-12-25", "c": "emb", "t": "Review Midterm 2 notes", "vm": 0, "sm": 120, "p": 0}, {"id": "wk16", "day": "2026-12-25", "c": "emb", "t": "Solve Midterm 2 papers", "vm": 0, "sm": 120, "p": 0}, {"id": "wk17", "day": "2026-12-26", "c": "emb", "t": "Review UART", "vm": 0, "sm": 60, "p": 0}, {"id": "wk18", "day": "2026-12-26", "c": "emb", "t": "Review I2C and SPI", "vm": 0, "sm": 60, "p": 0}, {"id": "wk19", "day": "2026-12-26", "c": "emb", "t": "Solve a timed past final", "vm": 0, "sm": 120, "p": 0}, {"id": "wk20", "day": "2026-12-26", "c": "emb", "t": "Correct mistakes and revisit key code", "vm": 0, "sm": 90, "p": 0}];
+const WNOTE={'2026-12-20':'Sunday starts at 2 PM. Study Circuits first, UART at 5:15 PM and Database at 8:15 PM. Finish by 11 PM.','2026-12-26':'Finish early tonight. Your Embedded exam is tomorrow, Sunday 27 December, at 9 AM. 🍀'};
+if(!S.seeded.week1){S.seeded.week1=1;S.week=S.week||JSON.parse(JSON.stringify(WSEED))}
+let wSel=null;
+const wDays=()=>{const s=[...new Set((S.week||[]).map(g=>g.day))].sort();return s};
+const wPct=gs=>{const T=gs.reduce((a,g)=>a+(g.sm||60),0);return T?Math.round(gs.reduce((a,g)=>a+(g.sm||60)*g.p/100,0)/T*100):0};
+function weekV(){S.week=S.week||[];const days=wDays(),tk=key(new Date());if(!wSel||!days.includes(wSel))wSel=days.includes(tk)?tk:days.find(d=>d>tk)||days[0];
+  const pd=d=>new Date(d+'T00:00');
+  $('wkc').innerHTML=days.map(d=>{const gs=S.week.filter(g=>g.day===d),p=wPct(gs);return `<button data-wd="${d}" class="${d===wSel?'on':''}${d===tk?' exd':''}">${esc(fd(pd(d),{weekday:'short'}))} ${pd(d).getDate()}<small>${p}%${d===tk?' · today':''}</small></button>`}).join('');
+  const all=S.week,wp=wPct(all),T=all.reduce((a,g)=>a+g.sm,0),D=all.reduce((a,g)=>a+g.sm*g.p/100,0);
+  $('wkh').innerHTML=`<div class="pc"><span class="hi">Week: ${hm(D)} of ${hm(T)} done</span><b>${wp}%</b></div><div class="pbar"><div style="width:${wp}%"></div></div>`;
+  const gs=all.filter(g=>g.day===wSel),dp=wPct(gs),dT=gs.reduce((a,g)=>a+g.sm,0),dD=gs.reduce((a,g)=>a+g.sm*g.p/100,0);
+  $('wkd').innerHTML=`<div class="sh"><h2>${esc(fd(pd(wSel),{weekday:'long',day:'numeric',month:'long'}))}</h2><span class="k">${dp}%</span></div><div class="mini"><div style="width:${dp}%"></div></div><div class="note" style="margin:6px 0 4px">${hm(dD)} of ${hm(dT)} study time done · ${gs.filter(g=>g.p>=100).length} of ${gs.length} goals finished</div>${WNOTE[wSel]?`<div class="cheer" style="margin:8px 0;font-size:14px">📌 ${esc(WNOTE[wSel])}</div>`:''}
+    ${gs.map(g=>{const c=C.find(z=>z.id===g.c);return `<div class="wg${g.p>=100?' dn':''}" data-wg="${g.id}"><span class="dot" style="background:${c?c.col:'#ccc'}"></span><div class="bd"><div style="display:flex;gap:8px;align-items:flex-start"><label style="flex:1;display:flex;gap:10px;align-items:flex-start;cursor:pointer"><input type="checkbox" data-wk ${g.p>=100?'checked':''} style="appearance:auto;width:22px;height:22px;min-height:0;accent-color:var(--deep);margin-top:2px"><span><span class="gt">${esc(g.t)}</span><br><small class="note">${esc(c?c.sh:'')} · study ${hm(g.sm)}${g.vm?' · video '+hm(g.vm):''}</small></span></label><button class="g" data-wx aria-label="Delete goal" style="min-height:30px">✕</button></div>
+      <div class="pr"><input type="range" min="0" max="100" step="5" value="${g.p}" data-wr aria-label="Percent done of ${esc(g.t)}"><b>${g.p}%</b></div></div></div>`}).join('')||'<p class="note">No goals for this day.</p>'}
+    <form class="add" id="wadd" style="margin-top:12px"><select name="c" aria-label="Course" style="flex:1 1 120px">${C.map(c=>`<option value="${c.id}">${esc(c.sh)}</option>`).join('')}</select><input name="m" class="o" type="number" min="5" max="600" inputmode="numeric" placeholder="min" aria-label="Study minutes"><input name="t" placeholder="Add a goal for this day" aria-label="New goal" autocomplete="off"><button class="p">Add</button></form>`;
+  $('wko').innerHTML=`<div class="wday">${days.map(d=>{const p=wPct(all.filter(g=>g.day===d));return `<div data-wd="${d}" style="${d===wSel?'color:var(--deep)':''}"><span style="color:var(--ink)">${p}%</span><span class="bk"><i style="height:${Math.max(3,p)}%;width:100%"></i></span>${esc(fd(pd(d),{weekday:'short'}))}</div>`}).join('')}</div>
+    <h3 style="margin:16px 0 6px;font-size:17px">Each course this week</h3>${C.map(c=>{const cg=all.filter(g=>g.c===c.id);if(!cg.length)return '';const p=wPct(cg);return `<div style="margin:8px 0"><div class="pl" style="display:flex;justify-content:space-between"><span><span class="dot" style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${c.col};margin-right:6px"></span><b>${esc(c.sh)}</b></span><span class="note">${p}% · ${hm(cg.reduce((a,g)=>a+g.sm,0))} planned</span></div><div class="mini"><div style="width:${p}%"></div></div></div>`}).join('')}
+    <p class="note" style="margin-top:10px">Islam is saved for after the Embedded exam. Drag a goal's slider to say how much you finished, or tick it when it's all done.</p>`}
+const wG=el=>{const b=el.closest('[data-wg]');return b&&(S.week||[]).find(g=>g.id===b.dataset.wg)};
+const wRe=()=>{const y=scrollY;weekV();scrollTo(0,y)};
+document.addEventListener('click',e=>{const d=e.target.closest('[data-wd]');if(d&&d.closest('#v-week')){wSel=d.dataset.wd;weekV();return}const x=e.target.closest('[data-wx]');if(x&&x.closest('#v-week')){const g=wG(x);if(!g)return;S.week=S.week.filter(z=>z!==g);save();wRe();toast('Goal deleted')}});
+$('wkd').addEventListener('input',e=>{if(e.target.dataset.wr===undefined)return;const g=wG(e.target);if(!g)return;g.p=+e.target.value;e.target.nextElementSibling.textContent=g.p+'%'});
+$('wkd').addEventListener('change',e=>{const t=e.target,g=wG(t);if(!g)return;if(t.dataset.wk!==undefined){g.p=t.checked?100:0;if(t.checked)toast('Goal done! 🎀')}else if(t.dataset.wr!==undefined)g.p=+t.value;else return;save();wRe()});
+$('wkd').addEventListener('submit',e=>{e.preventDefault();const f=e.target,t=f.elements.t.value.trim();if(!t){f.elements.t.focus();return}S.week.push({id:uid(),day:wSel,c:f.elements.c.value,t:t.slice(0,140),vm:0,sm:Math.max(5,Math.min(600,+f.elements.m.value||60)),p:0});save();wRe();toast('Goal added')});
 // ---------- routing
 function go(h){location.hash=h}
 function route(){
   const h=location.hash.slice(1)||'home';
-  const v=h.startsWith('c-')?'course':['plan','focus','stats','today'].includes(h)?h:'home';
+  const v=h.startsWith('c-')?'course':['plan','focus','stats','today','week'].includes(h)?h:'home';
   document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));
   document.querySelectorAll('.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.t===v||(v==='course'&&a.dataset.t==='home')));
-  if(v==='home')home();if(v==='course')course(h.slice(2));if(v==='plan')planV();if(v==='focus')hist();if(v==='stats')stats();if(v==='today')today();
+  if(v==='home')home();if(v==='course')course(h.slice(2));if(v==='plan')planV();if(v==='focus')hist();if(v==='stats')stats();if(v==='today')today();if(v==='week')weekV();
   window.scrollTo(0,0);
 }
 addEventListener('hashchange',route);route();
 addEventListener('visibilitychange',()=>{if(!document.hidden&&!location.hash.startsWith('#c-'))route()});
-const APPV=41;
+const APPV=42;
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})});setInterval(()=>reg.update().catch(()=>{}),15*60e3)}).catch(()=>{});
   let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl||!navigator.serviceWorker.controller)return;rl=true;save();location.reload()})}
 $('upd').onclick=async()=>{const b=$('upd');b.textContent='Checking…';try{const r=await navigator.serviceWorker?.getRegistration();if(r)await r.update();if(window.caches){const k=await caches.keys();await Promise.all(k.map(x=>caches.delete(x)))}}catch(e){}save();location.reload()};
