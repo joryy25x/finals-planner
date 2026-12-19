@@ -122,6 +122,7 @@ a.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;bord
 .tabs{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:2px solid var(--soft);display:flex;justify-content:space-around;padding:6px 0 calc(6px + env(safe-area-inset-bottom));z-index:5}
 .tabs a{flex:1;text-align:center;color:var(--mute);text-decoration:none;font-weight:800;font-size:13px;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:52px;justify-content:center}
 .tabs a.on{color:var(--deep)}
+.pin[hidden]{display:none}.pin{cursor:pointer;float:right;position:relative;width:150px;max-width:44%;min-height:0;margin:2px 0 10px 12px;padding:22px 12px 12px;background:#ffd1e3;color:var(--ink);border-radius:4px 4px 18px 4px;box-shadow:0 8px 16px #5b2a4526;transform:rotate(3deg);text-align:left;font:700 14px/1.35 Nunito,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}.pin::before{content:'';position:absolute;top:-9px;left:50%;width:58px;height:20px;margin-left:-29px;background:#ffffffb3;border-radius:3px;transform:rotate(-4deg)}.pin span{display:-webkit-box;-webkit-line-clamp:7;-webkit-box-orient:vertical;overflow:hidden}
 .tabs a{font-size:12px}.cheer{margin-top:12px;background:#fff;border-radius:18px;padding:12px 16px;font-weight:700;line-height:1.6;color:var(--ink);box-shadow:0 4px 14px #f48fb122;font-size:15px}
 .tabs svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .day{display:grid;grid-template-columns:92px minmax(0,1fr) 34px;gap:10px;align-items:center;min-height:42px;font-size:14px}
@@ -175,6 +176,7 @@ dialog label{display:grid;gap:4px;font-weight:700}
 
 <main id="v-course" class="view">
   <header><div class="w">
+    <div class="pin" id="stk" role="button" tabindex="0" hidden aria-label="My note. Tap to edit"><span id="stkt"></span></div>
     <a class="back" href="#home">‹ All exams</a>
     <h1 class="big" id="cn" style="margin-bottom:6px"></h1>
     <div class="hi" id="cm"></div>
@@ -400,7 +402,7 @@ function course(id){
   const c=C.find(x=>x.id===id);if(!c){go('home');return}cur=c;
   $('cn').textContent=c.name;
   const [l]=left(c);$('cm').textContent=when(c)+(cs(id).room?' · '+cs(id).room:'');
-  $('cnote').value=cs(id).note||'';$('csv').textContent=cs(id).noteAt?'Saved '+new Date(cs(id).noteAt).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
+  $('cnote').value=cs(id).note||'';stkUp();$('csv').textContent=cs(id).noteAt?'Saved '+new Date(cs(id).noteAt).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
   $('cbar').style.width='0';const d=exD(c);$('ccd').style.display=d&&d>new Date()?'':'none';$('ccd').dataset.big=d?+d:'';list();tick();
 }
 const addvHTML=(x,lbl)=>`<details class="av"><summary>${lbl}</summary><form class="add" data-addv="${x.id}"><input name="t" placeholder="Video name" aria-label="Video name" autocomplete="off"><input name="m" class="o" placeholder="12:34" aria-label="Video length, like 12:34 or 1:02:30" autocomplete="off"><button class="p">Add</button></form><div class="note">Time like 12:34 or 1:02:30. Paste many lines as "name 12:34" to add them all.</div></details>`;
@@ -436,7 +438,9 @@ $('secs').addEventListener('click',e=>{const sb=e.target.closest('[data-vw]');if
   const sx=e.target.closest('[data-sx]');if(sx){const [tid,vid]=sx.dataset.sx.split('|'),x=cs(cur.id).topics.find(y=>y.id===tid);if(!x||!x.subs)return;const b4=itemLeft(x),w4=x.d;x.subs=x.subs.filter(v=>v.id!==vid);const had=x.subs.length;syncSub(x);if(!had){x.vids=0;x.w=0;x.d=false}track(cur.id,x,b4,w4);save();const y=scrollY;list();scrollTo(0,y);toast('Video removed');return}
   const b=e.target.closest('[data-rm]');if(!b)return;const tp=cs(cur.id).topics,i=tp.findIndex(y=>y.id===b.dataset.rm);if(i<0)return;const [r]=tp.splice(i,1);save();list();
   const el=$('toast');el.innerHTML='Removed <button class="g" style="color:#fff;min-height:30px">Undo</button>';el.classList.add('on');const c=cur;el.querySelector('button').onclick=()=>{cs(c.id).topics.splice(i,0,r);save();if(cur===c)list();el.classList.remove('on')};clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),5000)});
-let nT;$('cnote').addEventListener('input',()=>{$('csv').textContent='Saving…';clearTimeout(nT);const c=cur;nT=setTimeout(()=>{const o=cs(c.id);o.note=$('cnote').value;o.noteAt=Date.now();$('csv').textContent=save()?'Saved ✓':'Could not save on this device'},500)});
+const stkUp=()=>{const t=$('cnote').value.trim();$('stk').hidden=!t;$('stkt').textContent=t};
+$('stk').onclick=()=>{$('cnote').scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>$('cnote').focus({preventScroll:true}),400)};
+let nT;$('cnote').addEventListener('input',()=>{stkUp();$('csv').textContent='Saving…';clearTimeout(nT);const c=cur;nT=setTimeout(()=>{const o=cs(c.id);o.note=$('cnote').value;o.noteAt=Date.now();$('csv').textContent=save()?'Saved ✓':'Could not save on this device'},500)});
 $('csave').onclick=()=>{clearTimeout(nT);const o=cs(cur.id);o.note=$('cnote').value;o.noteAt=Date.now();toast(save()?'All changes saved ✓':'Could not save on this device');$('csv').textContent='Saved ✓'};
 $('cfocus').onclick=()=>{$('tc').value=cur.id;go('focus')};
 $('ced').onclick=()=>{const c=cur,d=exD(c);$('dtt').textContent=c.sh+' exam';$('dd').value=d?key(d):'';$('dt').value=d?ft(d):'';$('de').value=enS(c)||'';$('dr').value=cs(c.id).room||'';$('dlg').showModal?$('dlg').showModal():$('dlg').setAttribute('open','')};
@@ -777,7 +781,7 @@ function route(){
 }
 addEventListener('hashchange',route);route();
 addEventListener('visibilitychange',()=>{if(!document.hidden&&!location.hash.startsWith('#c-'))route()});
-const APPV=39;
+const APPV=40;
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})});setInterval(()=>reg.update().catch(()=>{}),15*60e3)}).catch(()=>{});
   let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl||!navigator.serviceWorker.controller)return;rl=true;save();location.reload()})}
 $('upd').onclick=async()=>{const b=$('upd');b.textContent='Checking…';try{const r=await navigator.serviceWorker?.getRegistration();if(r)await r.update();if(window.caches){const k=await caches.keys();await Promise.all(k.map(x=>caches.delete(x)))}}catch(e){}save();location.reload()};
