@@ -244,13 +244,14 @@ dialog label{display:grid;gap:4px;font-weight:700}
 </main>
 
 <main id="v-week" class="view">
-  <header><div class="w"><div class="hi">Finals week · 20–26 December</div><h1 class="big">Weekly planner</h1>
+  <header><div class="w"><div class="pin" id="wpin" role="button" tabindex="0" hidden aria-label="My note for this day. Tap to edit"><span id="wpint"></span></div><div class="hi">Finals week · 20–26 December</div><h1 class="big">Weekly planner</h1>
     <div class="seg" id="wkp" role="tablist" aria-label="Choose plan"></div>
     <div class="chips" id="wkc"></div>
     <div id="wkh"></div></div></header>
   <div class="w">
     <div class="box" id="wkd"></div>
     <div class="box"><h2 style="margin:0 0 8px">Whole week</h2><div id="wko"></div></div>
+    <div class="box"><h2 style="margin:0 0 8px" id="wnh">My notes for this day</h2><textarea id="wnote" placeholder="What's left today, reminders, things to ask…"></textarea><div class="note" id="wnsv" style="margin-top:6px"></div></div>
   </div>
 </main>
 
@@ -803,6 +804,7 @@ function weekV(){S.week=S.week||[];const days=wDays(),tk=key(new Date());if(!wSe
   const pd=d=>new Date(d+'T00:00');
   $('wkp').innerHTML=Object.entries(WPL).map(([k,l])=>`<button role="tab" data-wp="${k}" aria-selected="${(S.wplan||'p2')===k}" class="${(S.wplan||'p2')===k?'on':''}">${l}</button>`).join('');
   $('wkc').innerHTML=days.map(d=>{const gs=S.week.filter(g=>g.day===d),p=wPct(gs);return `<button data-wd="${d}" class="${d===wSel?'on':''}${d===tk?' exd':''}">${esc(fd(pd(d),{weekday:'short'}))} ${pd(d).getDate()}<small>${p}%${d===tk?' · today':''}</small></button>`}).join('');
+  S.wnotes=S.wnotes||{};$('wnote').value=S.wnotes[wSel]||'';$('wnh').textContent='My notes for '+fd(pd(wSel),{weekday:'long',day:'numeric',month:'short'});$('wnsv').textContent='';wpinUp();
   const all=S.week,wp=wPct(all),T=all.reduce((a,g)=>a+g.sm,0),D=all.reduce((a,g)=>a+g.sm*g.p/100,0);
   $('wkh').innerHTML=`<div class="pc"><span class="hi">Week: ${hm(D)} of ${hm(T)} done</span><b>${wp}%</b></div><div class="pbar"><div style="width:${wp}%"></div></div>`;
   const gs=all.filter(g=>g.day===wSel),dp=wPct(gs),dT=gs.reduce((a,g)=>a+g.sm,0),dD=gs.reduce((a,g)=>a+g.sm*g.p/100,0);
@@ -815,6 +817,9 @@ function weekV(){S.week=S.week||[];const days=wDays(),tk=key(new Date());if(!wSe
       const bar=(n,f)=>`<div class="mini" style="position:relative"><div style="position:absolute;left:0;top:0;bottom:0;width:${f}%;background:var(--pink);opacity:.45"></div><div style="position:relative;width:${n}%"></div></div>`;
       return `<div style="margin:10px 0 14px;padding:12px;border-radius:16px;background:var(--top)"><div class="pl" style="display:flex;justify-content:space-between"><b>Overall</b><span><b style="color:var(--deep)">${pct(D,T)}%</b> now → <b>${pct(D2,T)}%</b> end of ${eod}</span></div>${bar(pct(D,T),pct(D2,T))}</div>`+rows.map(r=>`<div style="margin:10px 0"><div class="pl" style="display:flex;justify-content:space-between"><span><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${r.c.col};margin-right:6px"></span><b>${esc(r.c.sh)}</b></span><span class="note"><b style="color:var(--deep)">${r.now}%</b> now → <b>${r.fut}%</b> end of ${eod}</span></div>${bar(r.now,r.fut)}</div>`).join('')})()}
     <p class="note" style="margin-top:10px">Islam is saved for after the Embedded exam. Video goals count their video time, midterm reviews count 2 hours, and practice adds study time but no new coverage. Drag a goal's slider to say how much you finished, or tick it when it's all done.</p>`}
+const wpinUp=()=>{const t=$('wnote').value.trim();$('wpin').hidden=!t;$('wpint').textContent=t};
+$('wpin').onclick=()=>{$('wnote').scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>$('wnote').focus({preventScroll:true}),400)};
+let wnT;$('wnote').addEventListener('input',()=>{wpinUp();$('wnsv').textContent='Saving…';clearTimeout(wnT);const d=wSel;wnT=setTimeout(()=>{S.wnotes=S.wnotes||{};const v=$('wnote').value;if(v.trim())S.wnotes[d]=v;else delete S.wnotes[d];$('wnsv').textContent=save()?'Saved ✓':'Could not save on this device'},500)});
 const wG=el=>{const b=el.closest('[data-wg]');return b&&(S.week||[]).find(g=>g.id===b.dataset.wg)};
 const wRe=()=>{const y=scrollY;weekV();scrollTo(0,y)};
 document.addEventListener('click',e=>{const wp=e.target.closest('[data-wp]');if(wp){wSwitch(wp.dataset.wp);return}const d=e.target.closest('[data-wd]');if(d&&d.closest('#v-week')){wSel=d.dataset.wd;weekV();return}const x=e.target.closest('[data-wx]');if(x&&x.closest('#v-week')){const g=wG(x);if(!g)return;S.week=S.week.filter(z=>z!==g);save();wRe();toast('Goal deleted')}});
@@ -833,7 +838,7 @@ function route(){
 }
 addEventListener('hashchange',route);route();
 addEventListener('visibilitychange',()=>{if(!document.hidden&&!location.hash.startsWith('#c-'))route()});
-const APPV=47;
+const APPV=48;
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})});setInterval(()=>reg.update().catch(()=>{}),15*60e3)}).catch(()=>{});
   let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl||!navigator.serviceWorker.controller)return;rl=true;save();location.reload()})}
 $('upd').onclick=async()=>{const b=$('upd');b.textContent='Checking…';try{const r=await navigator.serviceWorker?.getRegistration();if(r)await r.update();if(window.caches){const k=await caches.keys();await Promise.all(k.map(x=>caches.delete(x)))}}catch(e){}save();location.reload()};
