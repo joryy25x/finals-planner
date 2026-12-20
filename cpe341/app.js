@@ -45,7 +45,7 @@ function badges(){const s=seen(),ex=D.done.filter(a=>a.limit),g=ex.map(pct),n=Ob
 function daysLeft(){return Math.round((day(FINAL)-day(Date.now()))/864e5)}
 function quick(){const s=seen(),w=q=>{const x=s[q.id];return(x?.last!=null&&x.last<.99?0:x?.n?2:1)+Math.random()*1.4};return QS.map(q=>[w(q),q]).sort((a,b)=>a[0]-b[0]).slice(0,5).map(x=>x[1])}
 const low=()=>{const s=seen();return SUB.map((c,x)=>{const l=QS.filter(q=>subOf(q)===x);return[mastered(s,l)/l.length,x,c[0]]}).sort((a,b)=>a[0]-b[0]).slice(0,3).map(([p,x,t])=>{const[,n,m]=t.match(/^Ch ([\d-]+) (.+)$/);return`<button class="tile c${x%6}" data-chap="${x}"><span class="n">${n}</span><strong>${m}</strong><span class="sm">${Math.round(100*p)}% mastered</span></button>`}).join('')};
-const duo=w=>`<div class="duo"><button class="tile c4" data-quick><strong>Quick 5</strong><span class="sm">Five questions, no timer</span></button><button class="tile c3" data-fix${w?'':' disabled'}><strong>Fix mistakes</strong><span class="sm">${w?`${w} waiting for you`:'None yet'}</span></button></div>`;
+const duo=w=>`<div class="duo"><button class="tile c4" data-quick><strong>Quick 5</strong><span class="sm">Five questions, no timer</span></button><button class="tile c3" data-fix${w?'':' disabled'}><strong>Fix mistakes</strong><span class="sm">${w?`${w} waiting for you`:'None yet'}</span></button><button class="tile c5 reelb" data-href="reels.html"><span class="ri" aria-hidden="true">▶</span><span><strong>Ch 16 Reels</strong><span class="sm" lang="ar" dir="rtl" style="display:block">ريلز قصيرة بالصوت 🎬</span></span></button></div>`;
 
 /* ---------- building attempts ---------- */
 function seen(){const s={};for(const a of D.done)for(const i of a.items){const o=s[i.q]||(s[i.q]={n:0,last:null});if(i.ans!=null){o.n++;o.last=i.m/mk(BY[i.q])}}return s}
@@ -194,6 +194,7 @@ const stamp=t=>{const d=new Date(t),p=x=>String(x).padStart(2,'0');return`${d.ge
 
 /* ---------- events ---------- */
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset,a=D.cur;
+  if(d.href){location.href=d.href;return}
   if(d.go){if(d.go==='home'||d.go==='progress'||d.go==='bank')arg=null;go(d.go)}
   else if('intro'in d)go('intro',d.intro);
   else if('quick'in d){if(!await replace())return;start('quick','Quick 5',quick(),0,true)}
