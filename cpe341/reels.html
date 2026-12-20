@@ -27,6 +27,9 @@ h1{font:800 30px/1.25 C,Fredoka;margin:0}
 .rl b{font:800 22px/1.3 C,Fredoka}.rl .n{font:800 15px C,Nunito;opacity:.75}.rl .d{margin-top:auto;font-size:14px;opacity:.8}
 .rl .ok{font-size:14px;background:#3d1238;color:#fff;border-radius:99px;padding:0 10px}
 .note{margin-top:22px;background:#fff;border-radius:18px;padding:14px 16px;font-weight:600;font-size:15.5px;color:#80496b}
+.diskw svg{width:520px;max-width:100%;display:block;margin:auto}
+.nest .nf{background:#fff;border-radius:30px;padding:16px 20px;direction:ltr;box-shadow:0 8px 0 #3d123822}.nest b{display:block;font-size:34px}
+.nest .nb{display:flex;gap:8px;align-items:center;background:#ffe3ee;border-radius:20px;padding:10px;margin-top:10px;flex-wrap:wrap}.nest i{font-style:normal;font-size:28px;background:#3d1238;color:#fff;border-radius:12px;padding:0 12px}.nest span{font-size:26px;background:#ffd95a;border-radius:10px;padding:0 10px}
 #pl{position:fixed;inset:0;background:#2a0c27;display:none;touch-action:manipulation;overflow:hidden}
 #pl.on{display:block}
 #tapL,#tapR{position:absolute;top:0;bottom:0;width:38%;z-index:2;background:none}#tapR{right:0}#tapL{left:0}
@@ -95,11 +98,13 @@ const $=s=>document.querySelector(s),KEY='cpe341.reels';
 let ST={seen:[],sound:true,cc:true};try{Object.assign(ST,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
 const saveST=()=>{try{localStorage.setItem(KEY,JSON.stringify(ST))}catch(e){}};
 const ease=x=>x<=0?0:x>=1?1:1-Math.pow(1-x,3),back=x=>{x=Math.min(1,Math.max(0,x));const c=1.7;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)};
-let r,cur=null,lastMood='',RN=1;
+let r,cur=null,lastMood='',RN=0;
 function build(p){$('#stage').innerHTML=p.it.map(([d,k,h])=>{
   if(k==='row'){const[a,b]=h.split('|');return`<div class="it row"><span>${a}</span><span>${b}</span></div>`}
   if(k==='ladder')return`<div class="it ladder">${h.split('|').map((x,i)=>`<div style="width:${300+i*80}px">${x}</div>`).join('')}</div>`;
   if(k==='buck')return`<div class="it buck">${h.split('|').map((x,i)=>`<div style="background:${i<2?'#7fe3bf':'#ff8fb0'}">${x}</div>`).join('')}</div>`;
+  if(k==='disk')return`<div class="it diskw"><svg viewBox="0 0 400 300"><g class="plat" transform="translate(150 150)"><circle r="140" fill="#3d1238"/>${[125,100,75].map((t,i)=>`<circle r="${t}" fill="none" stroke="#ff9cc2" stroke-width="18" opacity="${i===1?1:.45}"/>`).join('')}${[0,45,90,135,180,225,270,315].map(a=>`<line x1="0" y1="0" x2="${140*Math.cos(a*Math.PI/180)}" y2="${140*Math.sin(a*Math.PI/180)}" stroke="#3d1238" stroke-width="4"/>`).join('')}<path d="M100 0A100 100 0 0 1 70.7 70.7" fill="none" stroke="#ffd95a" stroke-width="18"/><circle r="22" fill="#fff"/></g><path d="M390 40L262 140" stroke="#fff" stroke-width="14" stroke-linecap="round"/><circle cx="390" cy="40" r="18" fill="#fff"/><rect x="240" y="128" width="34" height="24" rx="6" fill="#d1206a"/></svg></div>`;
+  if(k==='nest')return`<div class="it nest"><div class="nf"><b>file</b><div class="nb"><i>block</i><span>record</span><span>record</span><span>record</span></div><div class="nb"><i>block</i><span>record</span><span>record</span><span>record</span></div></div></div>`;
   if(k==='lru')return`<div class="it lruw"><div class="q">${'ABCAD'.split('').map(x=>`<span>${x}</span>`).join('')}</div><div class="f"><div></div><div></div><div></div></div><div class="note"></div></div>`;
   return`<div class="it ${k}">${h}</div>`}).join('');bidi($('#stage'));cur=p}
 
@@ -110,35 +115,35 @@ function bidi(root){for(const el of root.children){const ltr=LTRK.some(k=>el.cla
   // whole inline elements (b) that are latin inside rtl
   if(!ltr)el.querySelectorAll('b').forEach(b=>{if(!AR.test(b.textContent))b.dir='ltr',b.style.unicodeBidi='isolate'})}}
 function lru(t){const steps=[['A','',''],['B','',''],['C','',''],['A','','A اتستخدمت مرة ثانية'],['D','B','الأقدم استخدامًا: <b>B</b> → تطلع']];
-  const k=Math.min(4,Math.floor(t/1.6));let fr=[],out='';
+  const st=window.VOICE&&ST.sound?2.4:1.6,k=Math.min(4,Math.floor(t/st));let fr=[],out='';
   for(let i=0;i<=k&&t>=0;i++){const[x,o]=steps[i];if(fr.includes(x)){fr=fr.filter(y=>y!==x)}else if(fr.length===3){out=fr.shift()}fr.push(x)}
   document.querySelectorAll('.lruw .q span').forEach((s,i)=>s.classList.toggle('on',i===k&&t>=0));
   const f=document.querySelectorAll('.lruw .f div'),order=['A','B','C','D'].filter(x=>fr.includes(x));
   // show frames in slot order with recency (oldest first)
   fr.forEach((x,i)=>{f[i].textContent=x;f[i].className=''});for(let i=fr.length;i<3;i++){f[i].textContent='';f[i].className=''}
-  const flash=k===4&&(t%1.6)<.8;if(flash){f[2].className='out';f[2].textContent='D'}
+  const flash=k===4&&(t%st)<.8;if(flash){f[2].className='out';f[2].textContent='D'}
   $('.lruw .note').innerHTML=(t>=0?steps[k][2]:'')+(k===4?'<br><span style="font-size:32px">الترتيب من الأقدم: '+fr.join(' ← ')+'</span>':'')}
 
 
 /* ---------- list ---------- */
-const CL=['#ff9cc2','#ffb27a','#ffd95a','#7fe3bf','#8fd0ff','#c9b2ff','#ff9cc2'];
+const CL=['#ffd95a','#ff9cc2','#ffb27a','#ffd95a','#7fe3bf','#8fd0ff','#c9b2ff','#ff9cc2'];
 function list(){$('#list').innerHTML=`<button class="back" onclick="location.href='./'">← Back to app</button>
- <div class="hd">${dibi('yay')}<div><h1>ريلز شابتر 16 🎬</h1><p class="sub">${R.length} ريلز قصيرة بالصوت. اضغط يسار الشاشة للمشهد الجاي، ويمينها للي قبله.</p></div></div>
- <button class="play" data-r="1">▶ شغّل الكل من البداية</button>
- <div class="rl">${R.map((x,i)=>`<button data-r="${x.n}" style="background:${CL[i]}"><span class="n">ريل ${x.n}</span><b>${x.title}</b><span class="d">${x.pages.length} مشاهد</span>${ST.seen.includes(x.n)?'<span class="ok">✓ شفته</span>':''}</button>`).join('')}</div>
- <div class="note">🔊 الصوت يطلع من جهازك. إذا ما سمعت شي، تأكد إن الجهاز مو على الصامت وارفع الصوت.<span id="vn"></span></div>`;bidi($('.rl'));pickVoice()}
+ <div class="hd">${dibi('yay')}<div><h1>ريلز شابتر 16 🎬</h1><p class="sub">مقدمة و${R.length-1} ريلز قصيرة بالصوت. اضغط يسار الشاشة للمشهد الجاي، ويمينها للي قبله.</p></div></div>
+ <button class="play" data-r="0">▶ شغّل الكل من البداية</button>
+ <div class="rl">${R.map((x,i)=>`<button data-r="${x.n}" style="background:${CL[i]}"><span class="n">${x.n?`ريل ${x.n}`:'ابدأ من هنا'}</span><b>${x.title}</b><span class="d">${x.pages.length} مشاهد</span>${ST.seen.includes(x.n)?'<span class="ok">✓ شفته</span>':''}</button>`).join('')}</div>
+ <div class="note">🔊 الشرح بصوت حامد. إذا ما سمعت شي، تأكد إن الجهاز مو على الصامت وارفع الصوت. أول مرة تحتاج نت عشان يتحمّل الصوت.<span id="vn"></span></div>`;bidi($('.rl'));pickVoice()}
 
 /* ---------- reel ---------- */
-const PAGE=p=>Math.max(...p.it.map(x=>x[0]))+(p.it.at(-1)[1]==='lru'?9:3.4);
-function load(n){RN=n;r=R[n-1];$('#sg').style.setProperty('--c',r.c);$('#ep').textContent=`ريل ${r.n} من ${R.length}`;
+const PAGE=p=>p.dur&&window.VOICE&&ST.sound?Math.max(p.dur+0.7,Math.max(...p.it.map(x=>x[0]))+2):Math.max(...p.it.map(x=>x[0]))+(p.it.at(-1)[1]==='lru'?9:3.4);
+function load(n){RN=n;r=R[n];$('#sg').style.setProperty('--c',r.c);$('#ep').textContent=(r.n?`ريل ${r.n} من ${R.length-1}`:'مقدمة');
   $('#ttl').innerHTML='<div>'+r.title+'</div>';bidi($('#ttl'));$('#bars').innerHTML=r.pages.map(()=>'<i><b></b></i>').join('');cur=null;lastMood='';
-  $('#eh').textContent=r.n<R.length?'خلصنا ريل '+r.n+' ✅':'خلصت شابتر 16 🎉';$('#ep2').textContent=r.n<R.length?'الجاي: '+R[n].title:'جرّب أسئلة Ch 16 في التطبيق 💪';bidi($('#end'))}
+  const last=n===R.length-1;$('#eh').textContent=last?'خلصت شابتر 16 🎉':(r.n?'خلصنا ريل '+r.n:'خلصت المقدمة')+' ✅';$('#ep2').textContent=last?'جرّب أسئلة Ch 16 في التطبيق 💪':'الجاي: '+R[n+1].title;bidi($('#end'))}
 let fired=new Set;
 function draw(pi,lt,g,endT){const p=r.pages[pi];if(cur!==p){build(p);fired=new Set}
   const L=Math.max(PAGE(p),spokeLen);document.querySelectorAll('#bars b').forEach((b,i)=>b.style.width=(i<pi?100:i>pi?0:Math.min(100,100*lt/L))+'%');
   [...$('#stage').children].forEach((e,i)=>{const d=p.it[i][0],x=(lt-d)/0.45,s=back(x);e.style.opacity=ease(x);e.style.transform=`translateY(${(1-s)*40}px) scale(${0.94+0.06*s})`;
     if(x>=0&&!fired.has(i)){fired.add(i);if(playing)sfx(p.it[i][1])}});
-  if(p.it[0][1]==='lru')lru(lt-0.6);
+  if(p.it[0][1]==='lru')lru(lt-0.6);const pl=$('#stage .plat');if(pl)pl.setAttribute('transform',`translate(150 150) rotate(${g*50})`);
   const mood=talking&&p.m!=='oops'&&Math.floor(g*5)%2?'yay':p.m;if(mood!==lastMood){$('#dibi').innerHTML=dibi(mood);lastMood=mood}
   $('#dibi').style.transform=`translateY(${Math.sin(g*(talking?7:3.2))*8}px) rotate(${Math.sin(g*1.6)*3}deg)`;
   $('#end').style.opacity=endT>0?ease(endT/0.4):0;$('#stage').style.opacity=endT>0?1-ease(endT/0.3):1}
@@ -147,9 +152,10 @@ function draw(pi,lt,g,endT){const p=r.pages[pi];if(cur!==p){build(p);fired=new S
 const speechOK='speechSynthesis'in window;let AC=null,voice=null,talking=false,spoken=true,spokeLen=0,uttId=0;
 function pickVoice(){if(!speechOK)return;const v=speechSynthesis.getVoices().filter(v=>/^ar/i.test(v.lang));
   voice=v.find(v=>/maged|majed|tarik|laila|hoda|naayf|zariyah/i.test(v.name))||v.find(v=>/SA|AE|KW|QA|BH/i.test(v.lang))||v[0]||null;
-  const n=$('#vn');if(n)n.textContent=voice||!speechOK?'':' (إذا جهازك ما فيه صوت عربي، الشرح يطلع مكتوب تحت الشاشة.)'}
+  const n=$('#vn');if(n)n.textContent=window.VOICE||voice||!speechOK?'':' (إذا جهازك ما فيه صوت عربي، الشرح يطلع مكتوب تحت الشاشة.)'}
 if(speechOK){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
-function say(text){spokeLen=0;if(!speechOK){spoken=true;return}speechSynthesis.cancel();talking=false;if(!ST.sound||!voice){spoken=true;return}
+const AU=new Audio();AU.preload='auto';
+function say(text){spokeLen=0;AU.pause();if(window.VOICE&&ST.sound){const id=++uttId;spoken=false;AU.src=`voice/r${r.n}_${pi}.mp3`;AU.onplaying=()=>{if(id===uttId)talking=true};AU.onended=AU.onerror=()=>{if(id===uttId){talking=false;spoken=true}};AU.currentTime=0;AU.play().catch(()=>{if(id===uttId){talking=false;spoken=true}});return}if(!speechOK){spoken=true;return}speechSynthesis.cancel();talking=false;if(!ST.sound||!voice){spoken=true;return}
   spoken=false;const u=new SpeechSynthesisUtterance(text),id=++uttId;u.voice=voice;u.lang=voice.lang;u.rate=1;
   u.onstart=()=>{if(id===uttId)talking=true};u.onend=u.onerror=()=>{if(id===uttId){talking=false;spoken=true}};speechSynthesis.speak(u)}
 function tone(f,d,type='sine',v=.12,f2){if(!AC||!ST.sound)return;const t=AC.currentTime,o=AC.createOscillator(),k=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);k.gain.setValueAtTime(v,t);k.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(k).connect(AC.destination);o.start(t);o.stop(t+d+.02)}
@@ -164,31 +170,31 @@ function duck(){if(music)music.gain.setTargetAtTime(!ST.sound?0:talking?.01:.03,
 let pi=0,lt=0,g=0,playing=false,endT=0,last=0,raf=0,done=false;
 function fit(){const s=Math.min(innerWidth/720,innerHeight/1280);$('#sg').style.transform=`translate(${(innerWidth-720*s)/2}px,${(innerHeight-1280*s)/2}px) scale(${s})`}
 addEventListener('resize',fit);
-function enter(i){pi=i;lt=0;endT=0;$('#cc').innerHTML='<div></div>';$('#cc div').textContent=r.s[i];bidi($('#cc'));$('#cc').classList.toggle('on',ST.cc);if(playing)say(r.s[i]);else spoken=true;draw(pi,0,g,0)}
+function enter(i){pi=i;AU.pause();lt=0;endT=0;$('#cc').innerHTML='<div></div>';$('#cc div').textContent=r.pages[i].s;bidi($('#cc'));$('#cc').classList.toggle('on',ST.cc);if(playing)say(r.pages[i].s);else spoken=true;draw(pi,0,g,0)}
 function open(n){load(n);$('#pl').classList.add('on');document.body.style.overflow='hidden';fit();playing=false;done=false;$('#go').textContent='▶';$('#big').style.display='grid';$('#bigp').textContent=r.title;enter(0);$('#go').focus()}
 function close(){pause();$('#pl').classList.remove('on');document.body.style.overflow='';list()}
 function play(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}AC?.resume?.();
-  playing=true;$('#big').style.display='none';$('#bp').textContent='⏸';startMusic();say(r.s[pi]);last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop)}
-function pause(){playing=false;cancelAnimationFrame(raf);if(speechOK)speechSynthesis.cancel();talking=false;stopMusic();$('#bp').textContent='▶';$('#big').style.display='grid';$('#bigp').textContent='موقّف'}
-function next(){markSeen();if(RN<R.length){load(RN+1);enter(0)}else{pause();done=true;$('#bigp').textContent='خلصت كل الريلز 🎉';$('#go').textContent='↺'}}
+  if(window.VOICE&&!AU.dataset.ok){AU.dataset.ok=1;AU.src='voice/silence.mp3';AU.play().catch(()=>{})}playing=true;$('#big').style.display='none';$('#bp').textContent='⏸';startMusic();say(r.pages[pi].s);last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop)}
+function pause(){playing=false;cancelAnimationFrame(raf);AU.pause();if(speechOK)speechSynthesis.cancel();talking=false;stopMusic();$('#bp').textContent='▶';$('#big').style.display='grid';$('#bigp').textContent='موقّف'}
+function next(){markSeen();if(RN<R.length-1){load(RN+1);enter(0)}else{pause();done=true;$('#bigp').textContent='خلصت كل الريلز 🎉';$('#go').textContent='↺'}}
 function loop(now){if(!playing)return;const dt=Math.min(.1,(now-last)/1000);last=now;g+=dt;duck();const p=r.pages[pi];
   if(endT>0){endT+=dt;draw(pi,lt,g,endT);if(endT>2.4)next();if(playing)raf=requestAnimationFrame(loop);return}
   lt+=dt;if(!spoken)spokeLen=lt+1.5;draw(pi,lt,g,0);
   if(lt>=PAGE(p)&&spoken&&!talking){if(pi<r.pages.length-1)enter(pi+1);else endT=.001}
   raf=requestAnimationFrame(loop)}
 function markSeen(){if(!ST.seen.includes(r.n)){ST.seen.push(r.n);saveST()}}
-function jump(d){const n=pi+d;if(n<0){if(RN>1){load(RN-1);enter(r.pages.length-1)}else enter(0)}else if(n>=r.pages.length)next();else enter(n)}
-$('#go').onclick=()=>{if(done){done=false;$('#go').textContent='▶';load(1);enter(0)}play()};
+function jump(d){const n=pi+d;if(n<0){if(RN>0){load(RN-1);enter(r.pages.length-1)}else enter(0)}else if(n>=r.pages.length)next();else enter(n)}
+$('#go').onclick=()=>{if(done){done=false;$('#go').textContent='▶';load(0);enter(0)}play()};
 $('#bp').onclick=()=>playing?pause():play();
 $('#bx').onclick=close;
-$('#bs').onclick=()=>{ST.sound=!ST.sound;saveST();$('#bs').textContent=ST.sound?'🔊':'🔇';if(playing)say(r.s[pi]);duck()};
+$('#bs').onclick=()=>{ST.sound=!ST.sound;saveST();$('#bs').textContent=ST.sound?'🔊':'🔇';if(!ST.sound)AU.pause();if(playing)say(r.pages[pi].s);duck()};
 $('#bc').onclick=()=>{ST.cc=!ST.cc;saveST();$('#cc').classList.toggle('on',ST.cc);$('#bc').style.opacity=ST.cc?1:.5};
 $('#tapL').onclick=()=>jump(1);$('#tapR').onclick=()=>jump(-1);
 addEventListener('keydown',e=>{if(!$('#pl').classList.contains('on'))return;if(e.key==='Escape')close();else if(e.key==='ArrowLeft')jump(1);else if(e.key==='ArrowRight')jump(-1);else if(e.key===' '&&e.target===document.body){e.preventDefault();playing?pause():play()}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing)pause()});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(b)open(+b.dataset.r)});
 $('#bs').textContent=ST.sound?'🔊':'🔇';$('#bc').style.opacity=ST.cc?1:.5;
-list();if(location.hash==='#play')open(1);
+list();if(location.hash==='#play')open(0);
 </script>
 </body>
 </html>
