@@ -309,11 +309,11 @@ dialog label{display:grid;gap:4px;font-weight:700}
 {
 const C=[
 {id:'emb',code:'0612363',name:'Intro to Embedded Systems',sh:'Embedded',cr:3,ex:'2026-12-27 09:00',en:'11:00',col:'#f9a8c9'},
-{id:'isl',code:'0940142',name:'Islam & Modern Society',sh:'Islam & Society',cr:3,ex:'2026-12-30 09:00',en:'11:00',col:'#c9b6ff'},
+{id:'isl',rem:1,code:'0940142',name:'Islam & Modern Society',sh:'Islam & Society',cr:3,ex:'2026-12-30 09:00',en:'11:00',col:'#c9b6ff'},
 {id:'db',code:'0612341',name:'Database Management Systems',sh:'Databases',cr:3,ex:'2026-12-30 12:00',en:'14:00',col:'#a8e0c8'},
 {id:'prob',code:'0600304',name:'Engineering Probability & Statistics',sh:'Prob & Stats',cr:3,ex:'2027-01-02 18:00',en:'20:00',col:'#ffd59e'},
 {id:'circ',code:'0610213',name:'Linear Circuits Analysis',sh:'Circuits',cr:3,ex:'2027-01-04 12:00',en:'14:00',col:'#a9d4ff'}];
-const SEC=id=>id==='isl'?[['new','Checklist','']]:id==='db'?[['new','New material','Most important'],['r1','Exam review (Ch 1–8)','']]:[['new','New material','Most important'],['r1','First exam review',''],['r2','Second exam review','']];
+const SEC=id=>id==='emb'?[['new','New material','Most important'],['r1','Review','']]:id==='isl'?[['new','Checklist','']]:id==='db'?[['new','New material','Most important'],['r1','Exam review (Ch 1–8)','']]:[['new','New material','Most important'],['r1','First exam review',''],['r2','Second exam review','']];
 const DAY=864e5,LK='finals-planner-v1';
 const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -357,6 +357,8 @@ for(const [cid,arr] of Object.entries(SEED))for(const [id] of arr){if(!VSEED[id]
   x.subs=L.map(([t,tm],i)=>{const v={id:id+'-v'+i,t,sec:psec(tm),d:i<n};if(VURL[v.id])v.url=VURL[v.id];if(cid==='db')v.q='محمد الدسوقي '+x.t+' '+t;if(tm==='pdf')v.f=1;else if(wm>0){const a=Math.min(wm,v.sec);wm-=a;if(a>=v.sec)v.d=true;else v.p=a}return v});syncSub(x)}
 if(!S.seeded.dburl){S.seeded.dburl=1;Object.values(S.c).forEach(o=>(o.topics||[]).forEach(x=>(x.subs||[]).forEach(v=>{if(VURL[v.id]&&!v.url)v.url=VURL[v.id]})))}
 if(!S.seeded.nopdf){S.seeded.nopdf=1;Object.values(S.c).forEach(o=>(o.topics||[]).forEach(x=>{if(x.subs&&x.subs.some(v=>v.f&&!v.tk)){x.subs=x.subs.filter(v=>!v.f||v.tk);const w4=x.d;syncSub(x);if(!x.subs){x.d=w4}}}))}
+if(!S.seeded.embrev&&S.c.emb){S.seeded.embrev=1;const tp=S.c.emb.topics.filter(x=>(x.s||'new')==='new');const mk=(id,t,L)=>{const x={id,t,d:false,s:'r1',subs:L.map(([n,tm],i)=>({id:id+'-v'+i,t:n,sec:psec(tm),d:false}))};syncSub(x);return x};
+  tp.push(mk('emb-rev','Review questions (Q1–Q22)',[["Q1", "10:33"], ["Q2", "13:52"], ["Q3", "6:10"], ["Q4", "7:15"], ["Q5", "12:44"], ["Q6", "4:40"], ["Q7", "6:19"], ["Q8", "13:20"], ["Q9", "9:49"], ["Q10", "10:27"], ["Q11", "2:15"], ["Q12", "1:54"], ["Q13", "12:03"], ["Q14", "3:03"], ["Q15", "3:43"], ["Q16", "3:02"], ["Q17", "3:39"], ["Q18", "7:41"], ["Q19", "6:01"], ["Q20", "6:56"], ["Q21", "3:50"], ["Q22", "3:04"]]),mk('emb-fe','Final Exercise',[["Introduction to Exercise", "0:14"], ["Q1 FE", "6:21"], ["Q2 FE", "7:32"], ["Q3 FE", "11:40"], ["Q4 FE", "3:24"], ["Q5 FE", "14:26"]]));S.c.emb.topics=tp}
 if(!S.seeded.abdp&&S.c.prob){S.seeded.abdp=1;S.c.prob.topics.filter(x=>/^prob-c\d/.test(x.id)&&x.subs).forEach(x=>{if(!x.subs.some(v=>v.tk)){x.subs.push({id:x.id+'-abd',t:'Solve Abdulrahim notes',sec:0,f:1,tk:1,d:false});syncSub(x)}})}
 const save=q=>{if(!q)S.upd=Date.now();try{localStorage.setItem(LK,JSON.stringify(S));if(!q&&window.syncPush)syncPush();return true}catch(e){return false}};
 save(true);
@@ -372,13 +374,14 @@ const dd=(a,b)=>Math.round((sod(b)-sod(a))/DAY);
 const hm=m=>{m=Math.round(m);const h=Math.floor(m/60),mm=m%60;return h?h+'h'+(mm?' '+mm+'m':''):mm+'m'};
 const vt=items=>{let tot=0,done=0;items.forEach(x=>{if(!x.dur)return;tot+=x.dur;done+=x.d?x.dur:x.subs?Math.min(sw(x),x.dur):x.u?Math.min((x.w||0)*10,x.dur):x.vids?x.dur*Math.min(x.w||0,x.vids)/x.vids:0});return{tot,done,left:tot-done,p:tot?Math.round(done/tot*100):0}};
 const itemLeft=x=>x.d?0:x.dur?(x.subs?Math.max(0,x.dur-sw(x)):x.u?x.dur-Math.min((x.w||0)*10,x.dur):x.vids?x.dur-x.dur*Math.min(x.w||0,x.vids)/x.vids:x.dur):S.hpt*60;
-const remMin=id=>{const tp=cs(id).topics;return tp.length?tp.reduce((a,x)=>a+itemLeft(x),0):5*S.hpt*60};
+const isRem=id=>{const c=C.find(z=>z.id===id);return !!(c&&c.rem)};
+const remMin=id=>{if(isRem(id))return 0;const tp=cs(id).topics;return tp.length?tp.reduce((a,x)=>a+itemLeft(x),0):5*S.hpt*60};
 S.prog=S.prog||[];
 let VIA=null;
 function track(cid,x,before,wasD){const d=before-itemLeft(x),k=key(new Date());if(Math.abs(d)>0.5||wasD!==x.d){S.prog.push({day:k,c:cid,m:Math.round(d),n:x.d&&!wasD?1:!x.d&&wasD?-1:0,at:Date.now(),t:x.t,via:VIA||undefined});if(x.d&&!wasD)x.at=Date.now()}}
 const wsum=items=>{let T=0,D=0;items.forEach(x=>{const tot=x.dur||S.hpt*60;T+=tot;D+=tot-itemLeft(x)});return{T,D}};
 const pct=(D,T)=>T?(D>=T-0.01?100:Math.min(99,Math.max(D>0?1:0,Math.round(D/T*100)))):0;
-const prog=id=>{const t=cs(id).topics,d=t.filter(x=>x.d).length,W=wsum(t);return{t:t.length,d,p:pct(W.D,W.T),T:W.T,D:W.D}};
+const prog=id=>{if(isRem(id))return{t:0,d:0,p:0,T:0,D:0};const t=cs(id).topics,d=t.filter(x=>x.d).length,W=wsum(t);return{t:t.length,d,p:pct(W.D,W.T),T:W.T,D:W.D}};
 const upcoming=()=>C.filter(c=>exD(c)&&exD(c)>new Date()).sort((a,b)=>exD(a)-exD(b));
 const fh=m=>m>=60?(m/60).toFixed(m%60?1:0)+'h':m+'m';
 const mins=f=>S.log.filter(f).reduce((a,x)=>a+x.m,0);
@@ -398,8 +401,8 @@ function home(){
   const order=[...C].sort((a,b)=>(exD(a)||new Date(2100,0))-(exD(b)||new Date(2100,0)));
   $('list').innerHTML=order.map(c=>{const d=exD(c),[l,hot]=left(c),p=prog(c.id);
     return `<a class="ex${d&&d<new Date()?' past':''}" href="#c-${c.id}"><div class="dt">${d?`<small>${fd(d,{month:'short'})}</small><b>${d.getDate()}</b><small>${fd(d,{weekday:'short'})}</small>`:'<b>?</b><small>TBA</small>'}</div>
-    <div><h3>${esc(c.name)}</h3><div class="m">${d?ft(d)+(enS(c)?' – '+esc(enS(c)):''):'See department'} · ${p.p}% ready${(()=>{const V=vt(cs(c.id).topics);return V.tot?' · '+hm(V.left)+' video left':''})()}</div>${d&&d>new Date()?`<div class="ccd" data-cd="${+d}"></div>`:''}<div class="mini"><div data-w="${p.p}"></div></div></div>
-    <div class="rt"><span class="pill${hot}">${l}</span><div class="mr" style="--p:${p.p}"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" class="b"/><circle cx="22" cy="22" r="18" class="f" pathLength="100" style="stroke-dashoffset:100" data-ring="${p.p}"/></svg><b>${p.p}%</b></div></div></a>`}).join('');
+    <div><h3>${esc(c.name)}</h3><div class="m">${d?ft(d)+(enS(c)?' – '+esc(enS(c)):''):'See department'} · ${c.rem?'Reminder only':p.p+'% ready'+(()=>{const V=vt(cs(c.id).topics);return V.tot?' · '+hm(V.left)+' video left':''})()}</div>${d&&d>new Date()?`<div class="ccd" data-cd="${+d}"></div>`:''}${c.rem?'':`<div class="mini"><div data-w="${p.p}"></div></div>`}</div>
+    <div class="rt"><span class="pill${hot}">${l}</span>${c.rem?'<div class="mr" style="display:grid;place-items:center;font-size:20px" title="Reminder only">🔔</div>':`<div class="mr" style="--p:${p.p}"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" class="b"/><circle cx="22" cy="22" r="18" class="f" pathLength="100" style="stroke-dashoffset:100" data-ring="${p.p}"/></svg><b>${p.p}%</b></div>`}</div></a>`}).join('');
   grow();
 }
 const parts=t=>{let ms=Math.max(0,t-Date.now());const D=Math.floor(ms/DAY);ms-=D*DAY;const H=Math.floor(ms/36e5);ms-=H*36e5;const M=Math.floor(ms/6e4),X=Math.floor((ms-M*6e4)/1e3);return[D,H,M,X]};
@@ -466,7 +469,7 @@ $('dlg').addEventListener('close',()=>{if($('dlg').returnValue!=='ok')return;con
 
 // ---------- plan
 function plan(){
-  const now=new Date(),ups=upcoming();if(!ups.length)return[];
+  const now=new Date(),all=upcoming(),ups=all.filter(c=>!c.rem);if(!ups.length)return[];
   const last=sod(exD(ups[ups.length-1])),rem={};
   ups.forEach(c=>{rem[c.id]=remMin(c.id)/60});
   const out=[];
@@ -485,7 +488,7 @@ S.days=S.days||{};S.sl=S.sl||120;
 const SECORD=['new','r1','r2'];
 function suggest(){
   const P=plan(),q={},out={};
-  C.forEach(c=>{q[c.id]=cs(c.id).topics.filter(x=>!x.d).sort((a,b)=>SECORD.indexOf(a.s||'new')-SECORD.indexOf(b.s||'new')).map(x=>({ref:x.id,t:x.t,m:itemLeft(x)}))});
+  C.filter(c=>!c.rem).forEach(c=>{q[c.id]=cs(c.id).topics.filter(x=>!x.d).sort((a,b)=>SECORD.indexOf(a.s||'new')-SECORD.indexOf(b.s||'new')).map(x=>({ref:x.id,t:x.t,m:itemLeft(x)}))});
   for(const x of P){const k=key(x.d),ses=[];
     for(const [cid,h] of Object.entries(x.al).sort((a,b)=>b[1]-a[1])){let mins=h*60;
       while(mins>0){let len=Math.min(S.sl,mins);if(mins-len>0&&mins-len<30)len=mins;mins-=len;
@@ -523,7 +526,7 @@ function sessList(){
   const lens=[60,90,120,150,180];
   $('sess').innerHTML=ses.length?ses.map((x,i)=>{const c=C.find(y=>y.id===x.c)||C[0],opts=cs(c.id).topics.filter(t=>!t.d&&!x.tasks.some(z=>z.ref===t.id));
     return `<div class="box ses" data-sid="${x.id}" style="border-left:8px solid ${c.col}"><div class="sh"><h2>Session ${i+1}</h2><span class="k">${hm(x.len)}</span></div>
-    <div class="row" style="margin-top:8px"><select data-f="c" aria-label="Course">${C.map(y=>`<option value="${y.id}" ${y.id===x.c?'selected':''}>${esc(y.sh)}</option>`).join('')}</select><label class="mins"><input type="number" data-f="len" value="${x.len}" min="5" max="600" step="5" inputmode="numeric" aria-label="Session minutes"><span>min</span></label></div>
+    <div class="row" style="margin-top:8px"><select data-f="c" aria-label="Course">${C.filter(y=>!y.rem).map(y=>`<option value="${y.id}" ${y.id===x.c?'selected':''}>${esc(y.sh)}</option>`).join('')}</select><label class="mins"><input type="number" data-f="len" value="${x.len}" min="5" max="600" step="5" inputmode="numeric" aria-label="Session minutes"><span>min</span></label></div>
     <input class="goal" data-f="goal" value="${esc(x.goal||'')}" placeholder="🎯 Goal for this session" aria-label="Goal">
     <ul class="tp">${x.tasks.length?x.tasks.map(t=>{const tp=t.ref&&topicById(x.c,t.ref),dn=!!t.d,lbl=t.lbl||(tp?tp.t:t.t),lf=tp&&tp.dur&&!tp.d?' · '+hm(itemLeft(tp))+' left':'';return `<li class="${dn?'d':''}"><label><input type="checkbox" data-st="${t.id}" ${dn?'checked':''}><span>${esc(lbl)}<small class="note">${lf}</small></span></label><button class="g" data-sr="${t.id}" aria-label="Remove task">✕</button></li>`}).join(''):'<li class="empty">No tasks yet. Pick from the checklist below or write your own. Ticking a task here only marks it done for this session; your course progress changes by the minutes you log.</li>'}</ul>
     <div class="sadd"><select data-sa aria-label="Add from checklist"><option value="">+ From ${esc(c.sh)} checklist…</option>${opts.map(t=>`<option value="${t.id}">${esc(t.t)}</option>`).join('')}</select><input data-sw placeholder="Or write your own task" aria-label="Your own task" autocomplete="off"><button data-sb>Add</button></div>
@@ -582,7 +585,7 @@ $('ics').onclick=()=>{location.href='final-exams.ics'};
 window.finalsPlan=()=>plan().map(x=>({day:key(x.d),ex:x.ex.map(c=>c.sh),al:Object.entries(x.al).map(([id,h])=>[C.find(c=>c.id===id).sh,h])}));
 function analysis(){
   const P=plan(),now=new Date(),ups=upcoming(),avail={};P.forEach(x=>Object.entries(x.al).forEach(([c,h])=>avail[c]=(avail[c]||0)+h*60));
-  const rows=C.map(c=>{const d=exD(c),past=!d||d<now,need=remMin(c.id),av=avail[c.id]||0,days=d?Math.max(1,dd(now,d)):0,p=prog(c.id),V=vt(cs(c.id).topics);
+  const rows=C.filter(c=>!c.rem).map(c=>{const d=exD(c),past=!d||d<now,need=remMin(c.id),av=avail[c.id]||0,days=d?Math.max(1,dd(now,d)):0,p=prog(c.id),V=vt(cs(c.id).topics);
     const ratio=av?need/av:9,st=past?'done':ratio<=0.85?'ok':ratio<=1.05?'mid':'bad',extra=past?0:Math.max(0,Math.round((need-av)/days));
     return{c,d,past,need,av,days,p,V,st,extra}});
   const k7=[...Array(7)].map((_,i)=>{const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()-6+i),k=key(d);return{d,k,f:mins(x=>x.day===k),v:Math.max(0,S.prog.filter(x=>x.day===k).reduce((a,x)=>a+x.m,0)),n:S.prog.filter(x=>x.day===k).reduce((a,x)=>a+x.n,0)}});
@@ -673,7 +676,7 @@ $('pdf').onclick=async()=>{
   b.disabled=false;b.textContent='⬇ Download PDF report'};
 
 // ---------- focus
-$('tc').innerHTML=C.map(c=>`<option value="${c.id}">${esc(c.sh)}</option>`).join('');
+$('tc').innerHTML=C.filter(c=>!c.rem).map(c=>`<option value="${c.id}">${esc(c.sh)}</option>`).join('');
 {const n=upcoming()[0];if(n)$('tc').value=n.id}
 const T={run:false,end:0,len:0,left:0,ac:null};
 const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
@@ -744,7 +747,7 @@ $('ttodo').addEventListener('click',e=>{if(e.target.closest('[data-tc]')){TED=nu
 // ---------- AI assistant (Gemini, user's own free key)
 const AIQ=['What should I study right now?','Am I on track for my exams?','Make me a plan for the rest of today','Quiz me on a topic','Explain a topic simply'];
 function aiCtx(){const now=new Date(),k=key(now),L=[`Today is ${fd(now,{weekday:'long',day:'numeric',month:'long',year:'numeric'})}, ${ft(now)}. I'm a university student studying for finals. My daily goal is ${S.hpd}h; today I've studied ${hm(tdoneMin(k))}.`,'My exams and progress:'];
-  C.forEach(c=>{const d=exD(c),p=prog(c.id),left=remMin(c.id);if(d&&d<now)return;L.push(`- ${c.name}: exam ${d?fd(d,{weekday:'short',day:'numeric',month:'short'})+' '+ft(d)+' ('+dd(now,d)+' days left)':'date TBD'}, ${p.p}% done, about ${hm(left)} of work left.`);
+  C.forEach(c=>{const d=exD(c),p=prog(c.id),left=remMin(c.id);if(d&&d<now)return;if(c.rem){L.push(`- ${c.name}: exam ${d?fd(d,{weekday:'short',day:'numeric',month:'short'})+' '+ft(d):'TBD'} (reminder only, not tracked).`);return}L.push(`- ${c.name}: exam ${d?fd(d,{weekday:'short',day:'numeric',month:'short'})+' '+ft(d)+' ('+dd(now,d)+' days left)':'date TBD'}, ${p.p}% done, about ${hm(left)} of work left.`);
     const open=cs(c.id).topics.filter(x=>!x.d&&(x.s||'new')==='new').slice(0,6).map(x=>x.t+(x.dur?' ('+hm(itemLeft(x))+' left)':''));if(open.length)L.push('  Not finished (new material): '+open.join('; '))});
   const td=(S.todo&&S.todo[k]||[]).filter(x=>!x.d).map(x=>x.t);if(td.length)L.push('My to-do today: '+td.join('; '));
   return L.join('\n').slice(0,3500)}
@@ -804,7 +807,7 @@ const wNote=d=>(WND[S.wplan||'p2']||{})[d];
 function wSwitch(k){if(k===S.wplan||!WPL[k])return;S.plans=S.plans||{};S.plans[S.wplan||'p2']=S.week;S.week=S.plans[k]||JSON.parse(JSON.stringify(WSD[k]));delete S.plans[k];S.wplan=k;save();weekV();toast(WPL[k]+' ✓')}
 let wSel=null;
 const wCr=g=>g.cr!==undefined?g.cr:g.vm>0?g.vm:/midterm/i.test(g.t)?120:0;
-const wImpact=gs=>{const rows=C.map(c=>{const pr=prog(c.id),add=gs.filter(g=>g.c===c.id).reduce((a,g)=>a+wCr(g)*(100-g.p)/100,0),D2=Math.min(pr.T,pr.D+add);return{c,now:pr.p,fut:pct(D2,pr.T),T:pr.T,D:pr.D,D2,has:gs.some(g=>g.c===c.id)}}),T=rows.reduce((a,r)=>a+r.T,0),D=rows.reduce((a,r)=>a+r.D,0),D2=rows.reduce((a,r)=>a+r.D2,0);return{rows,now:pct(D,T),fut:pct(D2,T)}};
+const wImpact=gs=>{const rows=C.filter(c=>!c.rem).map(c=>{const pr=prog(c.id),add=gs.filter(g=>g.c===c.id).reduce((a,g)=>a+wCr(g)*(100-g.p)/100,0),D2=Math.min(pr.T,pr.D+add);return{c,now:pr.p,fut:pct(D2,pr.T),T:pr.T,D:pr.D,D2,has:gs.some(g=>g.c===c.id)}}),T=rows.reduce((a,r)=>a+r.T,0),D=rows.reduce((a,r)=>a+r.D,0),D2=rows.reduce((a,r)=>a+r.D2,0);return{rows,now:pct(D,T),fut:pct(D2,T)}};
 const wVid=(gs,title)=>{const T=gs.reduce((a,g)=>a+(g.vm||0),0);if(!T)return '';const D=gs.reduce((a,g)=>a+(g.vm||0)*g.p/100,0),p=Math.round(D/T*100);return `<div class="vt" style="margin:8px 0"><div class="pl" style="display:flex;justify-content:space-between"><span>🎬 ${title}: <b>${hm(D)}</b> / ${hm(T)}</span><span style="color:var(--deep);font-weight:800">${hm(T-D)} left</span></div><div class="mini"><div style="width:${p}%"></div></div><div class="note" style="margin-top:3px">${p}% of video time watched</div></div>`};
 const wDays=()=>{const s=[...new Set((S.week||[]).map(g=>g.day))].sort();return s};
 const wPct=gs=>{const T=gs.reduce((a,g)=>a+(g.sm||60),0);return T?Math.round(gs.reduce((a,g)=>a+(g.sm||60)*g.p/100,0)/T*100):0};
@@ -820,9 +823,9 @@ function weekV(){S.week=S.week||[];const days=wDays(),tk=key(new Date());if(!wSe
   $('wkd').innerHTML=`<div class="sh"><h2>${esc(fd(pd(wSel),{weekday:'long',day:'numeric',month:'long'}))}</h2><span class="k">${dp}%</span></div><div class="mini"><div style="width:${dp}%"></div></div><div class="note" style="margin:6px 0 4px">${hm(dD)} of ${hm(dT)} study time done · ${gs.filter(g=>g.p>=100).length} of ${gs.length} goals finished</div>${wVid(gs,'Day videos')}${wNote(wSel)?`<div class="cheer" style="margin:8px 0;font-size:14px">📌 ${esc(wNote(wSel))}</div>`:''}${(()=>{const I=wImpact(gs),rs=I.rows.filter(r=>r.has);if(!gs.length)return '';const done=gs.every(g=>g.p>=100);return `<div style="margin:10px 0;padding:12px 14px;border-radius:18px;background:linear-gradient(135deg,#ffe4ee,#fff)"><div style="font-weight:800;margin-bottom:6px">${done?'🎉 You finished this day. Here is what it gave you:':'✨ Finish this day\'s goals and you get:'}</div><div style="display:flex;justify-content:space-between;align-items:baseline"><b>Overall</b><span><b style="color:var(--deep)">${I.now}%</b> → <b style="font-size:20px">${I.fut}%</b> ${I.fut>I.now?`<span class="tag" style="margin-left:4px">+${I.fut-I.now}</span>`:''}</span></div>${rs.map(r=>`<div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:4px"><span><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${r.c.col};margin-right:6px"></span>${esc(r.c.sh)}</span><span><b style="color:var(--deep)">${r.now}%</b> → <b>${r.fut}%</b>${r.fut>r.now?` <small class="note">+${r.fut-r.now}</small>`:gs.filter(g=>g.c===r.c.id).every(g=>g.p>=100)?' <small class="note">✓ done</small>':' <small class="note">practice</small>'}</span></div>`).join('')}</div>`})()}
     ${gs.map(g=>{const c=C.find(z=>z.id===g.c);return `<div class="wg${g.p>=100?' dn':''}" data-wg="${g.id}"><span class="dot" style="background:${c?c.col:'#ccc'}"></span><div class="bd"><div style="display:flex;gap:8px;align-items:flex-start"><label style="flex:1;display:flex;gap:10px;align-items:flex-start;cursor:pointer"><input type="checkbox" data-wk ${g.p>=100?'checked':''} style="appearance:auto;width:22px;height:22px;min-height:0;accent-color:var(--deep);margin-top:2px"><span><span class="gt">${esc(g.t)}</span><br><small class="note">${esc(c?c.sh:'')} · study ${hm(g.sm)}${g.vm?' · video '+hm(g.vm):''}</small></span></label><button class="g" data-wx aria-label="Delete goal" style="min-height:30px">✕</button></div>
       <div class="pr"><input type="range" min="0" max="100" step="5" value="${g.p}" data-wr aria-label="Percent done of ${esc(g.t)}"><b>${g.p}%</b></div></div></div>`}).join('')||'<p class="note">No goals for this day.</p>'}
-    <form class="add" id="wadd" style="margin-top:12px"><select name="c" aria-label="Course" style="flex:1 1 120px">${C.map(c=>`<option value="${c.id}">${esc(c.sh)}</option>`).join('')}</select><input name="m" class="o" type="number" min="5" max="600" inputmode="numeric" placeholder="min" aria-label="Study minutes"><input name="t" placeholder="Add a goal for this day" aria-label="New goal" autocomplete="off"><button class="p">Add</button></form>`;
+    <form class="add" id="wadd" style="margin-top:12px"><select name="c" aria-label="Course" style="flex:1 1 120px">${C.filter(c=>!c.rem).map(c=>`<option value="${c.id}">${esc(c.sh)}</option>`).join('')}</select><input name="m" class="o" type="number" min="5" max="600" inputmode="numeric" placeholder="min" aria-label="Study minutes"><input name="t" placeholder="Add a goal for this day" aria-label="New goal" autocomplete="off"><button class="p">Add</button></form>`;
   $('wko').innerHTML=`<div class="wday">${days.map(d=>{const p=wPct(all.filter(g=>g.day===d));return `<div data-wd="${d}" style="${d===wSel?'color:var(--deep)':''}"><span style="color:var(--ink)">${p}%</span><span class="bk"><i style="height:${Math.max(3,p)}%;width:100%"></i></span>${esc(fd(pd(d),{weekday:'short'}))}</div>`}).join('')}</div>
-    <h3 style="margin:16px 0 4px;font-size:17px">Course progress</h3><p class="note" style="margin:0 0 6px">Dark = done now (same as the Exams page). Light = where you'll be at the end of the day you picked at the top, if you finish its goals and the days before it.</p>${(()=>{const upto=all.filter(g=>g.day<=wSel),eod=esc(fd(new Date(wSel+'T00:00'),{weekday:'short',day:'numeric'})),rows=C.map(c=>{const pr=prog(c.id),add=upto.filter(g=>g.c===c.id).reduce((a,g)=>a+wCr(g)*(100-g.p)/100,0),D2=Math.min(pr.T,pr.D+add);return{c,pr,now:pr.p,fut:pct(D2,pr.T),T:pr.T,D:pr.D,D2}}),T=rows.reduce((a,r)=>a+r.T,0),D=rows.reduce((a,r)=>a+r.D,0),D2=rows.reduce((a,r)=>a+r.D2,0);
+    <h3 style="margin:16px 0 4px;font-size:17px">Course progress</h3><p class="note" style="margin:0 0 6px">Dark = done now (same as the Exams page). Light = where you'll be at the end of the day you picked at the top, if you finish its goals and the days before it.</p>${(()=>{const upto=all.filter(g=>g.day<=wSel),eod=esc(fd(new Date(wSel+'T00:00'),{weekday:'short',day:'numeric'})),rows=C.filter(c=>!c.rem).map(c=>{const pr=prog(c.id),add=upto.filter(g=>g.c===c.id).reduce((a,g)=>a+wCr(g)*(100-g.p)/100,0),D2=Math.min(pr.T,pr.D+add);return{c,pr,now:pr.p,fut:pct(D2,pr.T),T:pr.T,D:pr.D,D2}}),T=rows.reduce((a,r)=>a+r.T,0),D=rows.reduce((a,r)=>a+r.D,0),D2=rows.reduce((a,r)=>a+r.D2,0);
       const bar=(n,f)=>`<div class="mini" style="position:relative"><div style="position:absolute;left:0;top:0;bottom:0;width:${f}%;background:var(--pink);opacity:.45"></div><div style="position:relative;width:${n}%"></div></div>`;
       return `<div style="margin:10px 0 14px;padding:12px;border-radius:16px;background:var(--top)"><div class="pl" style="display:flex;justify-content:space-between"><b>Overall</b><span><b style="color:var(--deep)">${pct(D,T)}%</b> now → <b>${pct(D2,T)}%</b> end of ${eod}</span></div>${bar(pct(D,T),pct(D2,T))}</div>`+rows.map(r=>`<div style="margin:10px 0"><div class="pl" style="display:flex;justify-content:space-between"><span><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${r.c.col};margin-right:6px"></span><b>${esc(r.c.sh)}</b></span><span class="note"><b style="color:var(--deep)">${r.now}%</b> now → <b>${r.fut}%</b> end of ${eod}</span></div>${bar(r.now,r.fut)}</div>`).join('')})()}
     <p class="note" style="margin-top:10px">Islam is saved for after the Embedded exam. Video goals count their video time, midterm reviews count 2 hours, and practice adds study time but no new coverage. Drag a goal's slider to say how much you finished, or tick it when it's all done.</p>`}
@@ -847,7 +850,7 @@ function route(){
 }
 addEventListener('hashchange',route);route();
 addEventListener('visibilitychange',()=>{if(!document.hidden&&!location.hash.startsWith('#c-'))route()});
-const APPV=52;
+const APPV=53;
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})});setInterval(()=>reg.update().catch(()=>{}),15*60e3)}).catch(()=>{});
   let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl||!navigator.serviceWorker.controller)return;rl=true;save();location.reload()})}
 $('upd').onclick=async()=>{const b=$('upd');b.textContent='Checking…';try{const r=await navigator.serviceWorker?.getRegistration();if(r)await r.update();if(window.caches){const k=await caches.keys();await Promise.all(k.map(x=>caches.delete(x)))}}catch(e){}save();location.reload()};
