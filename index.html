@@ -224,8 +224,8 @@ dialog label{display:grid;gap:4px;font-weight:700}
     <div class="box"><h2 style="margin:0 0 4px">Each course</h2><p class="note" style="margin:0 0 10px">Time you still need, compared with the time your plan gives each course before its exam.</p><div id="crs"></div></div>
     <div class="box"><h2 style="margin:0 0 4px">Last 7 days</h2><p class="note" style="margin:0 0 10px">Study time each day: the time you logged or timed, or the video time you watched if that's more. Undone + taps don't count.</p><div id="wk"></div></div>
     <div class="box"><h2 style="margin:0 0 6px">How to fix it</h2><ul id="tips" style="margin:0;padding-left:20px"></ul></div>
-    <div class="row" style="margin:18px 0"><button class="p" id="pdf">⬇ Download PDF report</button></div>
-    <p class="note" style="text-align:center;margin-top:-6px">The report has every course, your sessions for each day with their tasks, your study log and your notes.</p>
+    <div class="row" style="margin:18px 0;gap:10px;flex-wrap:wrap"><button class="p" id="pdf">⬇ Download PDF report</button><button class="p" data-xlsx>⬇ Download Excel sheet</button></div>
+    <p class="note" style="text-align:center;margin-top:-6px">The PDF has every course, your sessions for each day with their tasks, your study log and your notes.</p>
   </div>
 </main>
 
@@ -252,6 +252,7 @@ dialog label{display:grid;gap:4px;font-weight:700}
   <div class="w">
     <div class="box" id="wkd"></div>
     <div class="box"><h2 style="margin:0 0 8px">Whole week</h2><div id="wko"></div></div>
+    <div class="row" style="margin:14px 0"><button class="p" data-xlsx>⬇ Excel: progress + all 4 plans</button></div>
     <div class="box"><h2 style="margin:0 0 8px" id="wnh">My notes for this day</h2><textarea id="wnote" placeholder="What's left today, reminders, things to ask…"></textarea><div class="note" id="wnsv" style="margin-top:6px"></div></div>
   </div>
 </main>
@@ -675,6 +676,64 @@ $('pdf').onclick=async()=>{
   }catch(e){console.error(e);toast('Could not make the PDF. Check your internet and try again.')}
   b.disabled=false;b.textContent='⬇ Download PDF report'};
 
+async function xlsxOut(b){const lbl=b.textContent;b.disabled=true;b.textContent='Making Excel…';
+  try{if(!window.XLSX)await loadJs('xlsx.min.js');
+    const now=new Date(),wb=XLSX.utils.book_new(),PK='E05A8A',LP='FFE4EE',INK='5B2A45';
+    const P=v=>({v:v/100,t:'n',z:'0%'}),N=v=>({v:Math.round(v),t:'n'}),D=d=>d?d.toLocaleDateString('en-GB',{weekday:'short',day:'2-digit',month:'short',year:'numeric'}):'';
+    const sheet=(name,title,head,rows,wid)=>{const aoa=[[title],['Made '+now.toLocaleString('en-GB',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})],[],head,...rows];const ws=XLSX.utils.aoa_to_sheet(aoa);
+      ws['!cols']=wid.map(w=>({wch:w}));ws['!merges']=[{s:{r:0,c:0},e:{r:0,c:Math.max(0,head.length-1)}}];ws['!freeze']={xSplit:0,ySplit:4};
+      const st=(r,c,s)=>{const a=XLSX.utils.encode_cell({r,c});ws[a]=ws[a]||{t:'s',v:''};ws[a].s=s};
+      st(0,0,{font:{bold:true,sz:18,color:{rgb:PK}}});st(1,0,{font:{italic:true,color:{rgb:'A0708A'}}});
+      head.forEach((h,c)=>st(3,c,{font:{bold:true,color:{rgb:'FFFFFF'}},fill:{fgColor:{rgb:PK}},alignment:{wrapText:true,vertical:'center'}}));
+      rows.forEach((r,i)=>{const bold=r._b;r.forEach((v,c)=>{const a=XLSX.utils.encode_cell({r:i+4,c});if(!ws[a])return;ws[a].s={font:{bold:!!bold,color:{rgb:INK}},alignment:{wrapText:true,vertical:'top'},...(bold?{fill:{fgColor:{rgb:LP}}}:i%2?{fill:{fgColor:{rgb:'FFF5F9'}}}:{})}})});
+      XLSX.utils.book_append_sheet(wb,ws,name)};
+    const B=r=>(r._b=1,r);
+    // Summary
+    let TT=0,DD=0,it=0,id=0,VT=0,VD=0;const sum=[];
+    C.forEach(c=>{const e=exD(c),ex=e?D(e)+', '+ft(e)+(enS(c)?'–'+enS(c):''):'not set';
+      if(c.rem){sum.push([c.name,c.code,ex,'Reminder only','','','','','','',''].map(v=>v));return}
+      const p=prog(c.id),V=vt(cs(c.id).topics);TT+=p.T;DD+=p.D;it+=p.t;id+=p.d;VT+=V.tot;VD+=V.done;
+      sum.push([c.name,c.code,ex,P(p.p),N(p.d),N(p.t),N(p.D),N(p.T),N(p.T-p.D),N(V.done),N(V.tot)])});
+    sum.push(B(['OVERALL (without Islam)','','',P(pct(DD,TT)),N(id),N(it),N(DD),N(TT),N(TT-DD),N(VD),N(VT)]));
+    sheet('Summary','Finals progress summary',['Course','Code','Exam','Progress %','Items done','Items total','Minutes done','Minutes total','Minutes left','Video min watched','Video min total'],sum,[34,10,30,11,10,10,12,12,12,14,13]);
+    // Checklist
+    const ck=[];
+    C.filter(c=>!c.rem||cs(c.id).topics.length).forEach(c=>{const sec=SEC(c.id),keys=sec.map(z=>z[0]);
+      for(const [k,title] of sec){const its=cs(c.id).topics.filter(x=>(keys.includes(x.s)?x.s:'new')===k);
+        its.forEach(x=>{const tot=x.dur||(c.rem?0:S.hpt*60),left=c.rem?0:itemLeft(x),dn=tot-left;
+          ck.push(B([c.sh,title,x.t,'Chapter',x.d?'✓ Done':'✗ Not done',x.dur?N(x.dur):'',N(dn),N(left),c.rem?'':P(tot?pct(dn,tot):0)]));
+          (x.subs||[]).forEach(v=>{const typ=v.tk?'Task':v.f?'Item':'Video',L=v.sec/60,W=v.d?L:Math.min(L,(v.p||0)/60);
+            ck.push([c.sh,title,'   '+v.t,typ,v.d?'✓ Done':'✗ Not done',typ==='Video'?{v:+L.toFixed(1),t:'n'}:'',typ==='Video'?{v:+W.toFixed(1),t:'n'}:'',typ==='Video'?{v:+(L-W).toFixed(1),t:'n'}:'',typ==='Video'?P(L?Math.round(W/L*100):0):P(v.d?100:0)])})})}
+      const nt=cs(c.id).note;if(nt)ck.push([c.sh,'Notes',nt,'Note','','','','',''])});
+    sheet('Checklist','Every checklist item, video and task',['Course','Section','Chapter / video / task','Type','Status','Length (min)','Done (min)','Left (min)','%'],ck,[14,22,48,9,12,11,10,10,8]);
+    // Plans
+    const pls={...(S.plans||{})};pls[S.wplan||'p2']=S.week;
+    Object.keys(WPL).forEach(k=>{const gs=pls[k]||WSD[k]||[],days=[...new Set(gs.map(g=>g.day))].sort(),rows=[],nts=Object.assign({},WND[k]||{});let aT=0,aD=0,vT=0,vD=0;
+      days.forEach(d=>{const g2=gs.filter(g=>g.day===d),dT=g2.reduce((a,g)=>a+(g.sm||60),0),dD=g2.reduce((a,g)=>a+(g.sm||60)*g.p/100,0),dv=g2.reduce((a,g)=>a+(g.vm||0),0),dvd=g2.reduce((a,g)=>a+(g.vm||0)*g.p/100,0);aT+=dT;aD+=dD;vT+=dv;vD+=dvd;
+        rows.push(B([D(new Date(d+'T00:00')),'Day total',g2.filter(g=>g.p>=100).length+' of '+g2.length+' goals done',N(dv),N(dvd),N(dT),N(dD),P(dT?Math.round(dD/dT*100):0),[nts[d],(S.wnotes||{})[d]&&k===(S.wplan||'p2')?'My note: '+S.wnotes[d]:''].filter(Boolean).join(' | ')]));
+        g2.forEach(g=>{const c=C.find(z=>z.id===g.c);rows.push(['',c?c.sh:'',g.t,N(g.vm||0),N((g.vm||0)*g.p/100),N(g.sm||60),N((g.sm||60)*g.p/100),P(g.p),g.p>=100?'✓ Done':g.p>0?'In progress':'Not started'])})});
+      rows.push(B(['WHOLE PLAN','','',N(vT),N(vD),N(aT),N(aD),P(aT?Math.round(aD/aT*100):0),'']));
+      sheet((WPL[k]+' '+WPS[k]).replace(/[\\/?*\[\]:]/g,'-').slice(0,31),WPL[k]+' ('+WPS[k]+')'+(k===(S.wplan||'p2')?' · the plan you use now':''),['Day','Course','Goal','Video min','Video min done','Study min','Study min done','%','Status / notes'],rows,[20,14,40,10,13,10,13,8,50])});
+    // Sessions
+    const se=[],dk=[...new Set([...Object.keys(S.days||{}),...dayList().map(key)])].sort();
+    dk.forEach(k=>{const ses=getDay(k);if(!ses.length)return;ses.forEach((x,i)=>{const c=C.find(z=>z.id===x.c);const sm=mins(l=>l.sid===x.id);
+      se.push(B([D(pd(k+' 00:00'))+(S.days[k]?'':' (suggested)'),'Session '+(i+1),c?c.sh:'',x.goal||'',N(x.len),N(sm),'']));
+      x.tasks.forEach(q=>{const tp=q.ref&&topicById(x.c,q.ref);se.push(['','','',(tp?tp.t:q.t)||'','','',q.d?'✓ Done':'✗ Not done'])})})});
+    sheet('Sessions','Study sessions by day',['Day','Session','Course','Goal / task','Planned (min)','Studied (min)','Status'],se,[24,11,14,46,13,13,12]);
+    // Today to-dos
+    const td=[];Object.keys(S.todo||{}).sort().forEach(k=>(S.todo[k]||[]).forEach(q=>td.push([D(pd(k+' 00:00')),q.t||'',q.d?'✓ Done':'✗ Not done'])));
+    if(td.length)sheet('To-do','Today to-do lists',['Day','Task','Status'],td,[20,50,12]);
+    // Log
+    const lg=[];S.log.forEach(l=>{const c=C.find(z=>z.id===l.c),dt=l.at?new Date(l.at):pd(l.day+' 00:00');{const r=[D(dt),l.at?dt.toLocaleTimeString('en-GB'):'',c?c.sh:'',(l.mat&&l.mat.length?l.mat.join('; '):l.manual?'Logged study session':'Focus timer session'),N(l.m)];r._t=+dt;lg.push(r)}});
+    (S.prog||[]).filter(x=>!x.via&&(x.m>0||x.n>0)).forEach(x=>{const c=C.find(z=>z.id===x.c),dt=x.at?new Date(x.at):pd(x.day+' 00:00');{const r=[D(dt),x.at?dt.toLocaleTimeString('en-GB'):'',c?c.sh:'',(x.t||'Checklist item')+(x.n>0?' (finished)':'')+' · video',N(Math.max(0,x.m))];r._t=+dt;lg.push(r)}});
+    lg.sort((a,b)=>a._t-b._t);if(!lg.length)lg.push(['Nothing logged yet','','','','']);sheet('Study log','Study log',['Date','Time','Course','Material','Minutes'],lg,[20,10,14,50,9]);
+    const out=XLSX.write(wb,{bookType:'xlsx',type:'array'}),name='finals-progress-'+key(now)+'.xlsx',TY='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',blob=new Blob([out],{type:TY}),file=new File([blob],name,{type:TY});
+    const dlb=()=>{const u=URL.createObjectURL(blob),l=document.createElement('a');l.href=u;l.download=name;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)};
+    if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'Finals progress (Excel)'})}catch(e){if(e.name!=='AbortError')dlb()}}else dlb();
+  }catch(e){console.error(e);toast('Could not make the Excel file. Try again.')}
+  b.disabled=false;b.textContent=lbl}
+document.querySelectorAll('[data-xlsx]').forEach(b=>b.onclick=()=>xlsxOut(b));
+
 // ---------- focus
 $('tc').innerHTML=C.filter(c=>!c.rem).map(c=>`<option value="${c.id}">${esc(c.sh)}</option>`).join('');
 {const n=upcoming()[0];if(n)$('tc').value=n.id}
@@ -850,7 +909,7 @@ function route(){
 }
 addEventListener('hashchange',route);route();
 addEventListener('visibilitychange',()=>{if(!document.hidden&&!location.hash.startsWith('#c-'))route()});
-const APPV=53;
+const APPV=54;
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})});setInterval(()=>reg.update().catch(()=>{}),15*60e3)}).catch(()=>{});
   let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl||!navigator.serviceWorker.controller)return;rl=true;save();location.reload()})}
 $('upd').onclick=async()=>{const b=$('upd');b.textContent='Checking…';try{const r=await navigator.serviceWorker?.getRegistration();if(r)await r.update();if(window.caches){const k=await caches.keys();await Promise.all(k.map(x=>caches.delete(x)))}}catch(e){}save();location.reload()};
